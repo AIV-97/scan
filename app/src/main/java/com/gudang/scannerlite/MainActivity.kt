@@ -79,6 +79,13 @@ class MainActivity : AppCompatActivity() {
         @Suppress("DEPRECATION")
         webView.settings.apply {
             javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+        } // <-- Penutup blok apply yang sebelumnya hilang
+
+        // Pasang bridge audio jika dipanggil dari index.html (sesuaikan nama interface bila perlu)
+        webView.addJavascriptInterface(AndroidAudioBridge(this), "AndroidAudio")
+
         // Menangani izin kamera & pemilih file (Galeri / CSV) dari index.html
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
