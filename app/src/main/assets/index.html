@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner Gudang Lite</title>
+    
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2415/2415282.png">
+
+    <!-- Library untuk Grafik dan Camera Scanner -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root {
+            --glass-bg: rgba(15, 23, 42, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            --ai-gradient: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --tracking-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --text-main: #f8fafc;
+            --text-dim: #cbd5e1;
+            --accent-blue: #60a5fa;
+            --bg-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80');
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-image) no-repeat center center fixed;
+            background-size: cover;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0 20px 120px 20px;
+            line-height: 1.6;
+            min-height: 100vh;
+            transition: background-image 0.5s ease-in-out;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(2, 6, 23, 0.2);
+            z-index: -1;
+            transition: background 0.5s ease;
+        }
+
+        .global-header {
+            position: sticky;
+            top: 15px;
+            z-index: 900;
+            padding: 15px 22px;
+            margin: 15px auto 20px auto;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            max-width: 1200px;
+            box-sizing: border-box;
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        h1 { 
+            margin: 0; 
+            font-size: clamp(1.1rem, 4vw, 1.4rem); 
+            font-weight: 800; 
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title-box marquee {
+            font-size: 12px;
+            color: var(--accent-blue);
+            font-weight: 500;
+            margin-top: 2px;
+            opacity: 0.9;
+        }
+
+        .import-btn {
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .box {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .ai-box {
+            border: 1px solid rgba(168, 85, 247, 0.4);
+            background: rgba(88, 28, 135, 0.15);
+        }
+
+        label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-blue);
+        }
+
+        select, input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.07);
+            color: white;
+            font-size: 15px;
+            box-sizing: border-box;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input[type="checkbox"] {
+            width: 22px !important;
+            height: 22px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            flex-shrink: 0;
+            cursor: pointer;
+            accent-color: var(--accent-blue);
+            border: none;
+        }
+
+        select option { background: #0f172a; color: white; }
+        input::placeholder { color: #94a3b8; }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: white;
+            margin-top: 10px;
+        }
+
+        .primary-btn { background: var(--primary-gradient); box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+        .ai-btn { background: var(--ai-gradient); }
+        .success-btn { background: var(--success-gradient); }
+        .red-btn { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+        
+        button:hover { transform: translateY(-3px); filter: brightness(1.1); }
+
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        nav {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            border-radius: 40px;
+            border: 1px solid var(--glass-border);
+            z-index: 1000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            width: 95%;
+            max-width: 400px;
+        }
+
+        .nav-item {
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 9px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            flex: 1;
+            padding: 8px 2px;
+            border-radius: 30px;
+            text-align: center;
+        }
+
+        .nav-item.active {
+            color: #fff;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .nav-item svg { width: 20px; height: 20px; margin-bottom: 4px; }
+
+        .table-container { 
+            max-height: 450px; 
+            overflow-y: auto; 
+            border-radius: 16px;
+        }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        th { padding: 12px; font-size: 0.75rem; color: var(--accent-blue); text-align: left; }
+        td { 
+            padding: 14px 12px; 
+            background: rgba(255,255,255,0.03); 
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        #modal-overlay, #riwayat-overlay, #riwayat-detail-overlay, #camera-overlay, #csv-toko-overlay, #simpan-data-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.65);
+            display: none; justify-content: center; align-items: center; z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+
+        #camera-overlay { z-index: 3500 !important; }
+        #modal-overlay { z-index: 4000 !important; }
+
+        .modal-content {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 30px;
+            border-radius: 32px;
+            max-width: 400px;
+            width: 85%;
+            text-align: center;
+        }
+
+        #auth-status {
+            position: fixed;
+            top: 8px; right: 12px; font-size: 9px;
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            padding: 3px 10px; border-radius: 20px; z-index: 2000;
+            font-weight: 800; text-transform: uppercase;
+            max-width: 250px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .page { display: none; animation: slideUp 0.5s ease-out; }
+        .page.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Kunci Layar Overlay */
+        #lock-screen-overlay {
+            display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.7); z-index: 9999;
+            justify-content: center; align-items: center; flex-direction: column;
+            backdrop-filter: blur(12px);
+        }
+        @keyframes pulse-icon {
+            0% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 5px var(--accent-blue)); }
+            50% { transform: scale(1.1); opacity: 0.7; filter: drop-shadow(0 0 20px var(--accent-blue)); }
+            100% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 5px var(--accent-blue)); }
+        }
+
+        /* Login Box */
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        .shake-animation {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        
+        .modern-login-box {
+            display: block;
+            background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 35px 30px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: left;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 320px;
+            max-width: 90%;
+            animation: slideInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modern-login-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .modern-login-header svg {
+            color: var(--accent-blue);
+        }
+
+        .modern-login-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+            letter-spacing: -0.5px;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .input-group svg {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: #94a3b8; width: 18px; height: 18px; z-index: 2;
+        }
+
+        .input-group input {
+            width: 100%; padding: 14px 14px 14px 42px;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px; color: white; font-size: 14px; transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            background: rgba(255, 255, 255, 0.08); border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        #login-error-msg {
+            color: #ef4444; font-size: 12.5px; margin-top: -5px; margin-bottom: 15px;
+            display: none; text-align: center; font-weight: 600;
+        }
+
+        .login-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+        .btn-primary-login {
+            background: var(--primary-gradient); color: white; font-weight: 700;
+            padding: 14px; border-radius: 12px; border: none; cursor: pointer;
+            transition: all 0.3s; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4); font-size: 15px;
+        }
+
+        .btn-primary-login:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6); }
+
+        .btn-ghost {
+            background: transparent; color: #94a3b8; font-weight: 600;
+            padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer; transition: all 0.3s; font-size: 14px;
+        }
+
+        .btn-ghost:hover { background: rgba(255,255,255,0.05); color: white; border-color: rgba(255,255,255,0.2); }
+
+        /* Tema Kustom & Palet Visual */
+        [data-theme="neon"] { --primary-gradient: linear-gradient(135deg, #d946ef 0%, #9333ea 100%); --accent-blue: #e879f9; --glass-bg: rgba(30, 27, 75, 0.25); }
+        [data-theme="forest"] { --primary-gradient: linear-gradient(135deg, #10b981 0%, #047857 100%); --accent-blue: #34d399; --glass-bg: rgba(2, 44, 34, 0.25); }
+        [data-theme="sunset"] { --primary-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 100%); --accent-blue: #fdba74; --glass-bg: rgba(67, 20, 7, 0.25); }
+        [data-theme="rose"] { --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #be123c 100%); --accent-blue: #fda4af; --glass-bg: rgba(76, 5, 25, 0.25); }
+
+        /* Scanner Modal Specific */
+        #qr-reader {
+            width: 100% !important; border: none !important;
+            border-radius: 20px; overflow: hidden;
+        }
+        #qr-reader__scan_region { background: black !important; }
+        #qr-reader video { border-radius: 20px; }
+
+        /* Custom Autocomplete Dropdown */
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid var(--glass-border);
+            border-top: none;
+            z-index: 999;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+            border-radius: 0 0 14px 14px;
+            max-height: 220px;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+            display: none;
+        }
+        .autocomplete-items div {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-dim);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        .autocomplete-items div:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            padding-left: 20px;
+        }
+        .autocomplete-items div:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div id="auth-status">Menghubungkan...</div>
+
+<!-- Kunci Layar Overlay -->
+<div id="lock-screen-overlay">
+    <svg viewBox="0 0 24 24" width="80" height="80" fill="none" stroke="var(--accent-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:15px; animation: pulse-icon 2s infinite;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+    
+    <div id="login-box" class="modern-login-box">
+        <div class="modern-login-header">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <div>
+                <h3>Akses Admin</h3>
+                <span style="font-size:12px; color:#94a3b8;">Masukkan password untuk kelola data</span>
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <input type="password" id="admin-pass" placeholder="Password Admin">
+        </div>
+
+        <div id="login-error-msg">⚠️ Password salah!</div>
+
+        <div class="login-actions">
+            <button onclick="window.verifyAdmin()" class="btn-primary-login">Masuk Sekarang</button>
+            <button onclick="window.enterGuestMode()" class="btn-ghost">Mode Guest</button>
+        </div>
+    </div>
+</div>
+
+<!-- Camera Scanner Overlay -->
+<div id="camera-overlay">
+    <div class="modal-content" style="max-width: 500px; padding: 20px;">
+        <h3 style="margin-top:0; color: var(--accent-blue);">📷 Pemindai Kamera</h3>
+        <div id="qr-reader"></div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button id="btn-flashlight" onclick="window.toggleFlashlight()" class="ai-btn" style="margin-top: 0; background: rgba(255,255,255,0.1); color: white; padding: 12px 10px;">🔦 Senter</button>
+            <button onclick="window.switchCamera()" class="primary-btn" style="margin-top: 0; background: rgba(255,255,255,0.1); color: white; padding: 12px 10px;">🔄 Putar</button>
+            <button onclick="window.closeScanner()" class="red-btn" style="margin-top: 0; padding: 12px 10px;">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Peringatan -->
+<div id="modal-overlay">
+    <div class="modal-content">
+        <h3 id="modal-title" style="margin-top:0">Konfirmasi</h3>
+        <p id="modal-msg" class="small" style="margin: 15px 0; color: var(--text-dim);"></p>
+        <div class="row">
+            <button id="modal-confirm" class="red-btn">Ya, Lanjutkan</button>
+            <button id="modal-cancel" onclick="window.closeModal()" style="background: rgba(255, 255, 255, 0.1);">Batal</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Riwayat Scan -->
+<div id="riwayat-overlay">
+    <div class="modal-content" style="max-width: 600px; max-height: 85vh; overflow-y: auto; text-align: left; padding: 25px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+            <h3 style="margin:0; font-size: 1.2rem; color: var(--accent-blue);">📅 Riwayat Scan Harian</h3>
+            <button onclick="window.closeRiwayat()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">✖ Tutup</button>
+        </div>
+        <div id="riwayat-list"></div>
+    </div>
+</div>
+
+<!-- Modal Detail Riwayat Scan -->
+<div id="riwayat-detail-overlay">
+    <div class="modal-content" style="max-width: 800px; width: 95%; max-height: 85vh; overflow-y: auto; text-align: left; padding: 25px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+            <h3 id="riwayat-detail-title" style="margin:0; font-size: 1.2rem; color: var(--accent-blue);">📅 Detail Scan: </h3>
+            <button onclick="window.tutupLihatRiwayat()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">⬅ Kembali</button>
+        </div>
+        <div class="table-container" style="max-height: 60vh; overflow-y: auto;">
+            <table style="width: 100%; text-align: left; border-collapse: collapse;">
+                <thead>
+                    <tr>
+                        <th style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.1); color:var(--accent-blue);">No</th>
+                        <th style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.1); color:var(--accent-blue);">Jam</th>
+                        <th style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.1); color:var(--accent-blue);">Resi</th>
+                        <th style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.1); color:var(--accent-blue);">Toko</th>
+                        <th style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.1); color:var(--accent-blue);">Kurir</th>
+                    </tr>
+                </thead>
+                <tbody id="riwayat-detail-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Download CSV Toko -->
+<div id="csv-toko-overlay">
+    <div class="modal-content">
+        <h3 style="margin-top:0; color: var(--accent-blue);">📥 Download CSV Toko</h3>
+        <p class="small" style="margin: 15px 0; color: var(--text-dim);">Pilih toko yang ingin di-export hari ini:</p>
+        <select id="select-csv-toko" style="margin-bottom: 20px;"></select>
+        <div class="row">
+            <button onclick="window.eksekusiDownloadCSVToko()" class="success-btn">Unduh CSV</button>
+            <button onclick="document.getElementById('csv-toko-overlay').style.display='none'" style="background: rgba(255, 255, 255, 0.1);">Batal</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Toko -->
+<div id="modal-delete-store-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 6, 23, 0.8); display: none; justify-content: center; align-items: center; z-index: 2500; backdrop-filter: blur(8px);">
+    <div class="modal-content" style="border-color: #ef4444; box-shadow: 0 10px 40px rgba(239, 68, 68, 0.3);">
+        <h3 style="margin-top:0; color: #ef4444;">⚠️ Peringatan Keamanan</h3>
+        <p class="small" style="margin: 15px 0; color: var(--text-dim);">Masukkan password admin untuk menghapus toko <b id="del-store-name-label" style="color: white;"></b> secara permanen dari semua perangkat.</p>
+        <input type="password" id="del-store-pass" placeholder="Password Admin" style="margin-bottom: 20px; text-align: center; border-color: rgba(239, 68, 68, 0.4);">
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="window.eksekusiHapusToko()" class="red-btn">Hapus Permanen</button>
+            <button onclick="document.getElementById('modal-delete-store-overlay').style.display='none'" style="background: rgba(255, 255, 255, 0.1);">Batal</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Simpan Riwayat -->
+<div id="simpan-data-overlay">
+    <div class="modal-content">
+        <h3 style="margin-top:0; color: #10b981;">💾 Simpan Riwayat</h3>
+        <p id="simpan-data-msg" class="small" style="margin: 15px 0; color: var(--text-dim);"></p>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="window.eksekusiUnduhSemuaCSV()" class="success-btn" style="box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);">📥 Unduh CSV & Simpan</button>
+            <button onclick="window.tutupSimpanData(true)" class="primary-btn">💾 Simpan Saja (Tanpa Unduh)</button>
+            <button onclick="window.tutupSimpanData(false)" style="background: rgba(255, 255, 255, 0.1);">✖ Batal</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Panduan Penggunaan / User Guide -->
+<div id="user-guide-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 6, 23, 0.65); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px);">
+    <div class="modal-content" style="max-width: 600px; width: 95%; max-height: 85vh; display: flex; flex-direction: column; padding: 25px; text-align: left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+            <h3 style="margin:0; font-size: 1.2rem; color: #10b981;">📖 Manual & Tata Cara</h3>
+            <button onclick="window.closeUserGuide()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">✖ Tutup</button>
+        </div>
+        <input type="text" id="search-guide" placeholder="Cari fitur, tombol, atau letak menu..." oninput="window.filterUserGuide()" style="margin-bottom: 15px; background: rgba(0,0,0,0.3); border-color: rgba(16, 185, 129, 0.4);">
+        <div id="guide-list" style="overflow-y: auto; padding-right: 5px; flex: 1;">
+            <!-- List panduan di-render oleh JS -->
+        </div>
+    </div>
+</div>
+
+<!-- Modal Changelog (Riwayat Pembaruan) -->
+<div id="changelog-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 6, 23, 0.65); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px);">
+    <div class="modal-content" style="max-width: 500px; width: 90%; max-height: 85vh; display: flex; flex-direction: column; padding: 25px; text-align: left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+            <h3 style="margin:0; font-size: 1.2rem; color: var(--accent-blue);">📜 Riwayat Pembaruan</h3>
+            <button onclick="window.closeChangelog()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">✖ Tutup</button>
+        </div>
+        <div style="overflow-y: auto; padding-right: 5px;">
+            
+            <div style="margin-bottom: 15px; border-left: 2px solid var(--accent-blue); padding-left: 15px;">
+                <div style="font-size: 11px; color: var(--text-dim); font-weight: 700;">6 Mei 2026</div>
+                <div style="font-weight: bold; font-size: 14px; color: white;">Versi 11.0 LITE: Fokus pada Kecepatan Pemindaian</div>
+                <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px;">
+                    - ⚡ <b>Sistem Ringan:</b> Menghilangkan menu Visual, Stock, Return, dan Lacak untuk menghemat memori & performa.<br>
+                    - 🔦 <b>Senter Kamera:</b> Mendukung senter (flash) langsung dari layar pemindai kamera.<br>
+                    - 🚫 <b>Manajemen Cancel:</b> Fitur blocklist resi cancel tetap dipertahankan penuh untuk mitigasi pengiriman.
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="global-header">
+    <div class="header-container">
+        <div class="header-title-box">
+            <h1 id="display-store-name">GUDANG CIBADUYUT LAMA 85</h1>
+            <marquee id="display-store-address" behavior="scroll" direction="left" scrollamount="5">Jl. Raya Cibaduyut Lama No.85</marquee>
+        </div>
+        <div class="header-btn-box" style="display: flex; gap: 10px;">
+            <button onclick="window.showRiwayat()" class="import-btn" style="background: var(--ai-gradient);">Riwayat</button>
+            <button onclick="document.getElementById('importFile').click()" class="import-btn admin-only">Import CSV</button>
+            <input type="file" id="importFile" accept=".csv" style="display:none">
+        </div>
+    </div>
+</div>
+
+<nav>
+    <div class="nav-item active" onclick="window.showPage('scan-resi')" id="nav-scan-resi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg>
+        <span>Scanner</span>
+    </div>
+    <div class="nav-item" onclick="window.lockApp()" id="nav-lock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <span>Kunci</span>
+    </div>
+    <div class="nav-item" onclick="window.showPage('info')" id="nav-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" cy="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+        <span>Sistem</span>
+    </div>
+</nav>
+
+<div id="page-scan-resi" class="page active">
+    <div class="box ai-box">
+        <label>✨ Analisis AI Real-time</label>
+        <div class="row">
+            <button class="ai-btn" onclick="window.analisisAI()">✨ Analisis Data</button>
+            <button id="btn-suara" class="ai-btn" onclick="window.toggleSuarakan()" style="background: rgba(255, 255, 255, 0.1);">▶️ Suarakan</button>
+        </div>
+        <div id="ai-loading" style="display:none; text-align:center; margin-top:15px;">
+            <div style="display:inline-block; width:20px; height:20px; border:3px solid rgba(168,85,247,.3); border-radius:50%; border-top-color:#fff; animation:spin 1s linear infinite;"></div> <span class="small" style="margin-left:8px;">AI sedang menganalisis logistik...</span>
+        </div>
+        <div id="ai-container" style="display:none;">
+            <div style="height:200px; margin-top:15px;"><canvas id="performanceChart"></canvas></div>
+            <div id="ai-result" style="margin:15px 0; padding:15px; background:rgba(255,255,255,0.05); border-radius:16px; font-size:14px; border-left:4px solid #a855f7; line-height:1.7;"></div>
+            <button onclick="window.tutupAI()" style="background:transparent; color: #a855f7; font-size:12px;">✖ Tutup Analisis</button>
+        </div>
+    </div>
+
+    <div class="box" style="position: relative; z-index: 50;">
+        <div class="row">
+            <div id="store-col">
+                <label>Pilih Toko</label>
+                <div style="position: relative;">
+                    <input id="store" type="text" placeholder="Ketik atau pilih toko..." value="TIKTOK CADDLE" autocomplete="off" style="padding-right: 40px; cursor: pointer;">
+                    <div style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #94a3b8;">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </div>
+                    <div id="store-autocomplete-list" class="autocomplete-items"></div>
+                </div>
+            </div>
+            <div id="scan-col" class="admin-only">
+                <label>Scan / Manual</label>
+                <div style="position: relative; display: flex; gap: 8px;">
+                    <input id="scan" type="text" placeholder="Scan barcode di sini..." autocomplete="off">
+                    <button onclick="window.openScanner()" class="primary-btn" style="width: 50px; margin-top: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px;" title="Scan pakai kamera">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="status" style="margin-top:12px; font-weight:700; text-align:center; font-size:14px; color: var(--accent-blue);">Sistem Lite Siap</div>
+    </div>
+
+    <div class="box admin-only">
+        <label>🚫 Manajemen Resi Cancel (Blacklist)</label>
+        <p class="small" style="margin-bottom:10px; color:var(--text-dim);">Masukkan nomor resi yang dibatalkan agar pesanan tertolak saat di-scan.</p>
+        <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+            <input type="text" id="input-cancel-resi" placeholder="Ketik atau Scan resi cancel..." style="flex: 1; text-transform: uppercase;" autocomplete="off">
+            <button onclick="window.tambahResiCancel()" class="red-btn" style="width: auto; padding: 0 15px;">Blokir</button>
+        </div>
+        <div id="list-cancel-resi" style="max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 10px;">
+            <!-- List resi cancel di-render oleh JS -->
+        </div>
+    </div>
+
+    <div class="box">
+        <label>Cari Data Cepat</label>
+        <input id="search" type="text" placeholder="Masukkan nomor resi...">
+        
+        <label style="margin-top: 15px; display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 14px 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; width: 100%; box-sizing: border-box; transition: background 0.3s;">
+            <input type="checkbox" id="filter-toko-checkbox">
+            <span style="margin: 0; text-transform: none; color: white; font-weight: normal; font-size: 14px; line-height: 1.4;">Hanya tampilkan dari Toko yang dipilih</span>
+        </label>
+        
+        <button onclick="window.bukaModalDownloadCSVToko()" class="success-btn admin-only" style="margin-top: 15px; background: var(--accent-blue);">📥 Unduh CSV Toko</button>
+        <button onclick="window.konfirmasiHapusSemua()" class="red-btn admin-only" style="margin-top:10px;">🗑️ Kosongkan Data Hari Ini</button>
+    </div>
+
+    <div class="box">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>No</th><th>Jam</th><th>Resi</th><th>Toko</th><th>Kurir</th><th class="admin-only">Aksi</th></tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+        <button onclick="window.simpanDataHariIni()" class="success-btn admin-only" style="margin-top: 15px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);">💾 Simpan Data Hari Ini ke Riwayat</button>
+    </div>
+
+    <div class="box" id="summary-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;">
+            <label style="margin: 0;">🏆 Leaderboard</label>
+            <select id="leaderboard-filter" style="width: auto; padding: 6px 12px; font-size: 12px; border-radius: 8px; background: rgba(0,0,0,0.3); border-color: rgba(255,255,255,0.2);" onchange="window.render()">
+                <option value="ALL">Semua Platform</option>
+                <option value="SHOPEE">Hanya Shopee</option>
+                <option value="TIKTOK">Hanya Tiktok</option>
+                <option value="LAZADA">Hanya Lazada</option>
+            </select>
+        </div>
+        <div id="summary" class="small">Menghitung statistik...</div>
+    </div>
+</div>
+
+<div id="page-info" class="page">
+    <div class="box">
+        <label>📚 Panduan Penggunaan</label>
+        <p class="small" style="margin-bottom:10px; color:var(--text-dim);">Daftar fitur, tombol, letak menu, dan tata cara aplikasi.</p>
+        <button onclick="window.showUserGuide()" class="ai-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">📖 Buka Manual / User Guide</button>
+    </div>
+
+    <div class="box admin-only">
+        <label>⚙️ Personalisasi Aplikasi</label>
+        <input type="text" id="input-store-name" placeholder="Nama Gudang/Toko Anda" style="margin-bottom:10px;">
+        <input type="text" id="input-store-address" placeholder="Alamat Gudang/Toko Anda">
+        <button onclick="window.simpanIdentitasToko()" class="primary-btn">💾 Terapkan Perubahan</button>
+    </div>
+
+    <div class="box admin-only">
+        <label>🏪 Kelola Daftar Toko</label>
+        <input type="text" id="input-new-store" placeholder="Nama Toko Baru (Contoh: TOKOPEDIA ABC)" style="margin-bottom:10px; text-transform:uppercase;">
+        <button onclick="window.tambahTokoBaru()" class="success-btn" style="background: var(--success-gradient);">➕ Tambahkan Toko Baru</button>
+        
+        <div style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+            <label style="font-size: 11px; color: #ef4444;">🗑️ Hapus Toko</label>
+            <div style="display: flex; gap: 8px;">
+                <select id="select-delete-store" style="flex: 1; padding: 10px; font-size: 13px;"></select>
+                <button onclick="window.konfirmasiHapusToko()" class="red-btn" style="width: auto; margin: 0; padding: 0 15px; font-size: 13px;">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="box">
+        <label>🎨 Tema & Tampilan</label>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+            <button onclick="window.gantiTema('default')" class="theme-btn" data-theme-btn="default" style="flex:1; min-width:80px; padding:10px; font-size:12px; border-radius:10px; background:#3b82f6; color:white; border:none; cursor:pointer;">Biru (Default)</button>
+            <button onclick="window.gantiTema('neon')" class="theme-btn" data-theme-btn="neon" style="flex:1; min-width:80px; padding:10px; font-size:12px; border-radius:10px; background:#9333ea; color:white; border:none; cursor:pointer;">Neon Ungu</button>
+            <button onclick="window.gantiTema('forest')" class="theme-btn" data-theme-btn="forest" style="flex:1; min-width:80px; padding:10px; font-size:12px; border-radius:10px; background:#047857; color:white; border:none; cursor:pointer;">Hutan Hijau</button>
+            <button onclick="window.gantiTema('sunset')" class="theme-btn" data-theme-btn="sunset" style="flex:1; min-width:80px; padding:10px; font-size:12px; border-radius:10px; background:#ea580c; color:white; border:none; cursor:pointer;">Senja Orange</button>
+            <button onclick="window.gantiTema('rose')" class="theme-btn" data-theme-btn="rose" style="flex:1; min-width:80px; padding:10px; font-size:12px; border-radius:10px; background:#be123c; color:white; border:none; cursor:pointer;">Mawar Merah</button>
+        </div>
+        
+        <label style="font-size: 12px; margin-top: 20px;">🎨 Atau Buat Tema Sendiri</label>
+        <div class="row" style="align-items: center; margin-top:10px;">
+            <div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.1);">
+                <span style="font-size:11px; display:block; margin-bottom:5px; color:#94a3b8;">Warna Utama</span>
+                <input type="color" id="custom-color-picker" style="padding:0; height:40px; border:none; border-radius:8px; cursor:pointer; width:100%;" value="#60a5fa">
+            </div>
+            <div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.1);">
+                <span style="font-size:11px; display:block; margin-bottom:5px; color:#94a3b8;">Background Bebas</span>
+                <input type="file" id="custom-bg-upload" accept="image/*" style="padding:5px; font-size:11px;">
+            </div>
+        </div>
+        <div class="row" style="margin-top: 15px;">
+            <button onclick="window.terapkanTemaKustom()" class="ai-btn">✨ Terapkan Tema</button>
+            <button onclick="window.resetTema()" style="background:rgba(255,255,255,0.1); color:white;">🔄 Reset Default</button>
+        </div>
+    </div>
+
+    <div class="box" style="text-align:center;">
+        <p class="small" style="color:var(--accent-blue); font-weight:800;">STATUS KONEKSI CLOUD: <span id="sync-status">MEMERIKSA...</span></p>
+        
+        <!-- Tombol Download / Pasang Aplikasi -->
+        <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            <button onclick="window.downloadHP()" id="btn-download-hp" class="success-btn" style="width:auto; margin:0; padding:10px 16px; font-size:12px; display:inline-flex; align-items:center; gap:6px; border-radius:10px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                Instal Aplikasi HP
+            </button>
+            <button onclick="window.downloadWindows()" id="btn-download-win" class="primary-btn" style="width:auto; margin:0; padding:10px 16px; font-size:12px; display:inline-flex; align-items:center; gap:6px; border-radius:10px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                Instal Aplikasi PC
+            </button>
+        </div>
+
+        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 11.0 LITE (Lihat Pembaruan)</p>
+        <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:20px 0;">
+        <div class="contact-links">
+            <a href="https://wa.me/6285183279294" target="_blank" class="social-link" style="background:#075e54; padding:10px 18px; border-radius:12px; color:white; text-decoration:none; display:inline-flex; align-items:center; gap:8px; font-weight:700;">
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.7 17.8 69.4 27.3 106.2 27.3h.1c122.4 0 222-99.6 222-222 0-59.3-23.2-115.1-65.1-157.1zM223.9 446.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.7-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-82.7 184.6-184.5 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-5.5-2.8-23.2-8.5-44.2-27.1-16.4-14.6-27.4-32.7-30.6-38.2-3.2-5.6-.3-8.6 2.4-11.3 2.5-2.5 5.5-6.5 8.3-9.8 2.8-3.2 3.7-5.6 5.5-9.3 1.9-3.7.9-6.9-.5-9.8-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 13.2 5.7 23.5 9.2 31.6 11.8 13.3 4.2 25.4 3.6 35 2.2 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg> WhatsApp
+            </a>
+            <a href="https://t.me/noob_permanently" target="_blank" class="social-link" style="background:#0088cc; padding:10px 18px; border-radius:12px; color:white; text-decoration:none; display:inline-flex; align-items:center; gap:8px; font-weight:700;">
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 448 512"><path d="M446.7 98.6l-67.6 318.8c-5.1 22.5-18.4 28.1-37.3 17.5l-103-75.9-49.7 47.8c-5.5 5.5-10.1 10.1-20.7 10.1l7.4-104.9 190.9-172.5c8.3-7.4-1.8-11.5-12.9-4.1L117.8 284 16.2 252.2c-22.1-6.9-22.5-22.1 4.6-32.7L418.2 66.4c18.4-6.9 34.5 4.1 28.5 32.2z"/></svg> Telegram
+            </a>
+        </div>
+        <p class="small" style="margin-top:20px; opacity:0.6;">© 2026 Fraschze - noob_permanetly</p>
+    </div>
+</div>
+
+<!-- Firebase SDK & Core Logic -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, addDoc, updateDoc, deleteDoc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- KONFIGURASI FIREBASE ---
+    const myFirebaseConfig = {
+		apiKey: "AIzaSyB_vu31VxYwLNaRncrVRmj9Tkmmra5Ep_A",
+		authDomain: "resi-32517.firebaseapp.com",
+		projectId: "resi-32517",
+		storageBucket: "resi-32517.firebasestorage.app",
+		messagingSenderId: "900978447491",
+		appId: "1:900978447491:web:5b03ed294be876481af7b6",
+		measurementId: "G-CMJY18BV0G"
+    }; 
+
+    let app, auth, db;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'my-scanresiapp';
+
+    // Menggunakan database default untuk kompatibilitas dan stabilitas sinkronisasi
+    try {
+        let configToUse = myFirebaseConfig;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config && __firebase_config.length > 20) {
+            configToUse = JSON.parse(__firebase_config);
+        }
+        app = initializeApp(configToUse);
+        auth = getAuth(app);
+        db = getFirestore(app); 
+    } catch(e) {
+        console.error("Firebase Init Error:", e);
+    }
+
+    const apiKey = "AIzaSyB_vu31VxYwLNaRncrVRmj9Tkmmra5Ep_A"; 
+    let activeGeminiModel = "";
+
+    let data = [];
+    let storeInfo = { name: "GUDANG CIBADUYUT LAMA 85", address: "Jl. Raya Cibaduyut Lama No.85" };
+    let cancelledResi = [];
+    let user = null;
+    let performanceChart = null;
+    let activePage = 'scan-resi';
+    let isAdmin = localStorage.getItem('isAdmin') === 'true';
+    let isScreenLocked = localStorage.getItem('isScreenLocked') !== 'false';
+
+    if (!isScreenLocked) {
+        const lockOverlay = document.getElementById('lock-screen-overlay');
+        if (lockOverlay) lockOverlay.style.display = 'none';
+        const navLock = document.getElementById('nav-lock');
+        if (navLock) navLock.classList.remove('active');
+    }
+
+    let html5QrCode = null;
+    let isProcessingScan = false;
+    let isFlashlightOn = false;
+    let currentFacingMode = "environment";
+    let currentScanCallback = null;
+    let isContinuousScan = false;
+
+    // Definisikan background untuk masing-masing varian tema
+    const themeBackgrounds = {
+        'default': "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')",
+        'neon': "url('https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=1920&q=80')",
+        'forest': "url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=80')",
+        'sunset': "url('https://images.unsplash.com/photo-1472806426350-603610d85659?auto=format&fit=crop&w=1920&q=80')",
+        'rose': "url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80')"
+    };
+
+    const scanInput = document.getElementById('scan');
+    const storeSelect = document.getElementById('store');
+    const searchInput = document.getElementById('search');
+
+    if (localStorage.getItem('lastSelectedStore') && storeSelect) {
+        storeSelect.value = localStorage.getItem('lastSelectedStore');
+    }
+
+    const defaultStoreOptions = [
+        "TIKTOK CADDLE", "TIKTOK DELDEL", "TIKTOK ENZY KIDS", "TIKTOK FIORA", "TIKTOK KIDDOS", "TIKTOK KIRANA", "TIKTOK LOURES", "TIKTOK PAYPIS", "TIKTOK SHEIN KIDS", "TIKTOK TOPKNOT", "TIKTOK VELOCE",
+        "SHOPEE BEKIDS", "SHOPEE BUNNIES", "SHOPEE CADDLE", "SHOPEE DIAGON", "SHOPEE JENITS", "SHOPEE KEEPER", "SHOPEE KIFA", "SHOPEE LITTLEBEES", "SHOPEE LOURES", "SHOPEE MONDAY", "SHOPEE PAYPISS", "SHOPEE PICCALIO", "SHOPEE PICKLES", "SHOPEE PICKME", "SHOPEE PUFFIN", "SHOPEE SALLADA", "SHOPEE SEEKER", "SHOPEE SONI", "SHOPEE SYMUSS", "SHOPEE THANKMEN", "SHOPEE ZOULPAY",
+        "LAZADA LITTLEBEES", "LAZADA WINSTAR"
+    ];
+
+    let customStores = [];
+    let deletedStores = [];
+    let storeOptionsList = [...defaultStoreOptions];
+
+    // DATABASE PANDUAN PENGGUNAAN (USER GUIDE)
+    const userGuideData = [
+        { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual. Mendeteksi secara otomatis ekspedisi J&T, SPX, JNE, dan Lazada serta memvalidasi nomor resi yang duplikat.", keywords: "scan, resi, j&t, shopee, lazada, ganda, kamera" },
+        { title: "Analisis AI Logistik", location: "Menu 'Scanner' (Bagian Atas)", desc: "Menganalisis performa data logistik pengiriman hari ini menggunakan kecerdasan buatan, lengkap dengan dukungan Text-To-Speech (dibacakan otomatis).", keywords: "ai, analisis, suara, grafik, diagram" },
+        { title: "Manajemen Resi Cancel", location: "Menu 'Scanner' (Blocklist)", desc: "Menambahkan daftar nomor resi cancel atau blacklist agar sistem memberikan peringatan keras saat resi tersebut tidak sengaja terpindai.", keywords: "cancel, blacklist, blokir, peringatan" },
+        { title: "Kustomisasi Tema", location: "Menu 'Sistem'", desc: "Mengatur visual aplikasi, warna aksen, dan background latar belakang secara personal.", keywords: "tema, warna, background, ganti tampilan" }
+    ];
+
+    window.updateStoreOptionsList = () => {
+        const allStores = [...new Set([...defaultStoreOptions, ...customStores])];
+        storeOptionsList = allStores.filter(s => !deletedStores.includes(s)).sort();
+        window.populateDeleteStoreSelect();
+    };
+
+    window.populateDeleteStoreSelect = () => {
+        const select = document.getElementById('select-delete-store');
+        if (!select) return;
+        select.innerHTML = '<option value="">Pilih toko untuk dihapus...</option>';
+        storeOptionsList.forEach(store => {
+            const opt = document.createElement('option');
+            opt.value = store;
+            opt.innerText = store;
+            select.appendChild(opt);
+        });
+    };
+
+    window.konfirmasiHapusToko = () => {
+        const select = document.getElementById('select-delete-store');
+        const storeToDel = select.value;
+        if (!storeToDel) return window.showAlert("Pilih toko yang ingin dihapus terlebih dahulu!");
+        
+        document.getElementById('del-store-name-label').innerText = storeToDel;
+        document.getElementById('del-store-pass').value = '';
+        document.getElementById('modal-delete-store-overlay').style.display = 'flex';
+    };
+
+    window.eksekusiHapusToko = async () => {
+        const pass = document.getElementById('del-store-pass').value.trim();
+        const storeToDel = document.getElementById('del-store-name-label').innerText;
+        
+        if (pass !== 'admin123') {
+            window.showAlert("Password admin salah! Penghapusan dibatalkan.");
+            return;
+        }
+
+        if (customStores.includes(storeToDel)) {
+            customStores = customStores.filter(s => s !== storeToDel);
+        } else if (defaultStoreOptions.includes(storeToDel)) {
+            if (!deletedStores.includes(storeToDel)) deletedStores.push(storeToDel);
+        }
+
+        storeInfo.customStores = customStores;
+        storeInfo.deletedStores = deletedStores;
+        window.updateStoreOptionsList();
+
+        if (auth.currentUser && db) {
+            try {
+                await setDoc(getSettingsDoc(), { customStores: customStores, deletedStores: deletedStores }, { merge: true });
+            } catch (e) {
+                console.warn("Gagal sinkron hapus toko ke cloud:", e);
+            }
+        }
+        
+        localStorage.setItem('settings', JSON.stringify(storeInfo));
+        document.getElementById('modal-delete-store-overlay').style.display = 'none';
+        window.showAlert(`Toko "${storeToDel}" berhasil dihapus secara permanen!`);
+    };
+
+    window.tambahTokoBaru = async () => {
+        const inputEl = document.getElementById('input-new-store');
+        const newStore = inputEl.value.trim().toUpperCase();
+        
+        if (!newStore) return window.showAlert("Nama toko tidak boleh kosong!");
+        if (storeOptionsList.includes(newStore)) return window.showAlert("Toko tersebut sudah ada di dalam daftar!");
+
+        customStores.push(newStore);
+        storeInfo.customStores = customStores;
+        window.updateStoreOptionsList();
+
+        if (auth.currentUser && db) {
+            try {
+                await setDoc(getSettingsDoc(), { customStores: customStores }, { merge: true });
+            } catch (e) {
+                console.warn("Gagal sinkron toko ke cloud:", e);
+            }
+        }
+        
+        localStorage.setItem('settings', JSON.stringify(storeInfo));
+        inputEl.value = '';
+        window.showAlert(`Toko "${newStore}" berhasil ditambahkan dan siap digunakan!`);
+    };
+
+    const renderStoreDropdown = (filter = '') => {
+        const listContainer = document.getElementById('store-autocomplete-list');
+        if (!listContainer) return;
+        listContainer.innerHTML = '';
+        let hasMatches = false;
+        
+        storeOptionsList.forEach(store => {
+            if (store.toLowerCase().includes(filter.toLowerCase())) {
+                hasMatches = true;
+                const item = document.createElement('div');
+                if (filter) {
+                    const regex = new RegExp(`(${filter})`, "gi");
+                    item.innerHTML = store.replace(regex, "<strong style='color:white; font-weight:900;'>$1</strong>");
+                } else {
+                    item.innerText = store;
+                }
+                
+                item.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    storeSelect.value = store;
+                    localStorage.setItem('lastSelectedStore', store);
+                    listContainer.style.display = 'none';
+                    window.render();
+                    if (isAdmin) {
+                        setTimeout(() => { if(scanInput) scanInput.focus(); }, 50);
+                    }
+                });
+                listContainer.appendChild(item);
+            }
+        });
+        listContainer.style.display = hasMatches ? 'block' : 'none';
+    };
+
+    if(storeSelect) {
+        storeSelect.addEventListener('input', function() { 
+            localStorage.setItem('lastSelectedStore', this.value);
+            renderStoreDropdown(this.value.trim()); 
+        });
+        storeSelect.addEventListener('click', function(e) { e.stopPropagation(); renderStoreDropdown(''); });
+        storeSelect.addEventListener('change', function() {
+            localStorage.setItem('lastSelectedStore', this.value);
+            window.render();
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        if (e.target !== storeSelect) {
+            const listContainer = document.getElementById('store-autocomplete-list');
+            if (listContainer && !listContainer.contains(e.target)) listContainer.style.display = 'none';
+        }
+    });
+
+    const getSettingsDoc = () => doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
+    const getGudangDataCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'gudangData');
+
+    window.openScanner = () => startScanner((val) => { scanInput.value = val; window.tambahResi(); }, true);
+
+    const startScanner = (onFound, isContinuous = false) => {
+        currentScanCallback = onFound;
+        isContinuousScan = isContinuous;
+        currentFacingMode = "environment"; 
+
+        const overlay = document.getElementById('camera-overlay');
+        overlay.style.display = 'flex';
+        isProcessingScan = false;
+        isFlashlightOn = false;
+        const btnFlash = document.getElementById('btn-flashlight');
+        if (btnFlash) btnFlash.style.background = 'rgba(255,255,255,0.1)';
+        
+        const overlayTitle = document.querySelector('#camera-overlay h3');
+        if (overlayTitle) {
+            overlayTitle.innerText = "📷 Pemindai Kamera";
+            overlayTitle.style.color = "var(--accent-blue)";
+        }
+        
+        executeScannerStart();
+    };
+
+    const executeScannerStart = () => {
+        if (html5QrCode) { try { html5QrCode.clear(); } catch(e) {} }
+        html5QrCode = new Html5Qrcode("qr-reader");
+
+        const config = { 
+            fps: 30, 
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+                let w = viewfinderWidth;
+                let h = Math.floor(viewfinderHeight * 0.5); 
+                if (h > 300) h = 300; 
+                if (h < 150) h = 150;
+                return { width: w, height: h }; 
+            }
+        };
+        
+        const onScanSuccess = (decodedText) => {
+            if (isProcessingScan) return;
+            isProcessingScan = true;
+            if (currentScanCallback) currentScanCallback(decodedText);
+            
+            if (isContinuousScan) {
+                const overlayTitle = document.querySelector('#camera-overlay h3');
+                if (overlayTitle) {
+                    overlayTitle.innerText = "✅ " + decodedText;
+                    overlayTitle.style.color = "#10b981";
+                }
+                setTimeout(() => { 
+                    if (overlayTitle) {
+                        overlayTitle.innerText = "📷 Menunggu resi selanjutnya...";
+                        overlayTitle.style.color = "var(--accent-blue)";
+                    }
+                    isProcessingScan = false; 
+                }, 1500);
+            } else {
+                window.closeScanner();
+            }
+        };
+
+        const handleCameraError = (err) => {
+            console.warn("Camera Error:", err);
+            document.getElementById('camera-overlay').style.display = 'none';
+            if (html5QrCode) { try { html5QrCode.clear(); } catch(e) {} html5QrCode = null; }
+            window.showAlert("Kamera tidak ditemukan atau izin ditolak.");
+        };
+
+        Html5Qrcode.getCameras().then(devices => {
+            if (devices && devices.length > 0) {
+                html5QrCode.start({ facingMode: currentFacingMode }, config, onScanSuccess, () => {})
+                .catch(() => {
+                    const deviceId = currentFacingMode === 'user' ? devices[0].id : devices[devices.length - 1].id;
+                    html5QrCode.start(deviceId, config, onScanSuccess, () => {})
+                    .catch(e => handleCameraError(e));
+                });
+            } else {
+                handleCameraError("Tidak ada perangkat kamera.");
+            }
+        }).catch(err => handleCameraError(err));
+    };
+
+    window.switchCamera = async () => {
+        if (!html5QrCode) return;
+        try {
+            if (html5QrCode.getState() === 2) { 
+                await html5QrCode.stop();
+            }
+            html5QrCode.clear();
+        } catch(e) { console.warn("Stop scanner error:", e); }
+        
+        currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
+        
+        isFlashlightOn = false;
+        const btnFlash = document.getElementById('btn-flashlight');
+        if (btnFlash) btnFlash.style.background = 'rgba(255,255,255,0.1)';
+        
+        setTimeout(() => executeScannerStart(), 300);
+    };
+
+    window.toggleFlashlight = async () => {
+        if (!html5QrCode) return;
+        try {
+            isFlashlightOn = !isFlashlightOn;
+            await html5QrCode.applyVideoConstraints({
+                advanced: [{ torch: isFlashlightOn }]
+            });
+            const btn = document.getElementById('btn-flashlight');
+            if (btn) btn.style.background = isFlashlightOn ? 'var(--ai-gradient)' : 'rgba(255,255,255,0.1)';
+        } catch (error) {
+            isFlashlightOn = !isFlashlightOn;
+            console.warn("Senter tidak didukung:", error);
+            window.showAlert("Senter tidak didukung perangkat.");
+        }
+    };
+
+    window.closeScanner = async () => {
+        if (html5QrCode) {
+            try { if (html5QrCode.getState() > 1) await html5QrCode.stop(); html5QrCode.clear(); } catch(e) {}
+            html5QrCode = null;
+        }
+        document.getElementById('camera-overlay').style.display = 'none';
+        isFlashlightOn = false;
+        setTimeout(window.pastikanFokus, 150);
+    };
+
+    const initAuthAndSync = async () => {
+        const authStatusEl = document.getElementById('auth-status');
+        const syncStatusEl = document.getElementById('sync-status');
+
+        if (window.location.protocol === 'file:') {
+            const errorMsg = "ERROR: Dijalankan via file:// (Buka dengan Live Server / Hosting HTTPS)";
+            console.error(errorMsg);
+            if (authStatusEl) {
+                authStatusEl.innerText = "LOKAL ONLY (BUTUH HTTPS)";
+                authStatusEl.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)";
+            }
+            if (syncStatusEl) {
+                syncStatusEl.innerText = "TIDAK AKTIF (Hanya disimpan di HP ini)";
+                syncStatusEl.style.color = "#ef4444";
+            }
+            handleOfflineFallback();
+            return;
+        }
+
+        if (!auth) {
+            handleOfflineFallback();
+            return;
+        }
+
+        try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            
+            onAuthStateChanged(auth, (u) => {
+                user = u;
+                if (user) {
+                    if (authStatusEl) {
+                        authStatusEl.innerText = "SHARED SYNC AKTIF";
+                        authStatusEl.style.background = "var(--success-gradient)";
+                    }
+                    if (syncStatusEl) {
+                        syncStatusEl.innerText = "TERHUBUNG (Bisa Share PC & HP)";
+                        syncStatusEl.style.color = "#10b981";
+                    }
+                    setupListeners();
+                } else {
+                    handleOfflineFallback();
+                }
+            });
+        } catch (error) { 
+            console.error("Auth Error:", error);
+            if (authStatusEl) {
+                authStatusEl.innerText = "Gagal Connect Cloud: " + error.code;
+                authStatusEl.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)";
+            }
+            if (syncStatusEl) {
+                syncStatusEl.innerText = "ERROR KONEKSI: " + error.message;
+                syncStatusEl.style.color = "#ef4444";
+            }
+            handleOfflineFallback();
+        }
+    };
+
+    const handleOfflineFallback = () => {
+        const localData = localStorage.getItem('gudangData'); if (localData) data = JSON.parse(localData);
+        const localSettings = localStorage.getItem('settings'); if (localSettings) {
+            storeInfo = JSON.parse(localSettings);
+            if (storeInfo.customStores) customStores = storeInfo.customStores;
+            if (storeInfo.deletedStores) deletedStores = storeInfo.deletedStores;
+            if (storeInfo.cancelledResi) cancelledResi = storeInfo.cancelledResi;
+        }
+        
+        window.updateStoreOptionsList();
+        window.updateHeaderDisplay(); 
+        if(storeInfo.theme) { window.updateThemeUI(storeInfo.theme); window.applyThemeStyle(storeInfo.theme, storeInfo.customColor, false, storeInfo.customBgBase64); }
+        window.render();
+        if(typeof window.renderCancelResi === 'function') window.renderCancelResi();
+    };
+
+    const setupListeners = () => {
+        if (!auth.currentUser || !db) return;
+
+        onSnapshot(getSettingsDoc(), (snapshot) => {
+            if (snapshot.exists()) { 
+                const s = snapshot.data(); storeInfo = { ...storeInfo, ...s };
+                if (s.customStores) {
+                    customStores = s.customStores;
+                }
+                if (s.deletedStores) {
+                    deletedStores = s.deletedStores;
+                }
+                if (s.cancelledResi) {
+                    cancelledResi = s.cancelledResi;
+                    if(typeof window.renderCancelResi === 'function') window.renderCancelResi();
+                }
+                localStorage.setItem('settings', JSON.stringify(storeInfo));
+                window.updateHeaderDisplay(); 
+                window.updateStoreOptionsList();
+                if (s.theme) { window.updateThemeUI(s.theme); window.applyThemeStyle(s.theme, s.customColor, false, s.customBgBase64); }
+            } else window.updateHeaderDisplay();
+        }, (err) => console.warn("Snap Settings Fail:", err));
+
+        onSnapshot(getGudangDataCol(), (snapshot) => {
+            data = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+            data.forEach(item => { if (item.timestamp && typeof item.timestamp === 'object') item.timestamp = item.timestamp.seconds * 1000; });
+            data.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            localStorage.setItem('gudangData', JSON.stringify(data));
+            window.render();
+        }, (err) => { console.warn("Snap Data Fail:", err); window.render(); });
+    };
+
+    // --- NOTIFIKASI SUARA (WEB AUDIO API) ---
+    const playSuccessBeep = () => {
+        if (window.AndroidNative) { window.AndroidNative.beepSuccess(); return; }
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(587.33, ctx.currentTime); 
+            gain1.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+            osc1.connect(gain1); gain1.connect(ctx.destination);
+            osc1.start(); osc1.stop(ctx.currentTime + 0.1);
+        } catch (e) {}
+    };
+
+    const playErrorBeep = () => {
+        if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth'; 
+            osc.frequency.setValueAtTime(140, ctx.currentTime); 
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.35);
+        } catch (e) {}
+    };
+
+    const playWarningBeep = () => {
+        if (window.AndroidNative) { window.AndroidNative.beepWarning(); return; }
+        playErrorBeep();
+    };
+
+    const voice = (t) => { 
+        if (window.AndroidNative) { window.AndroidNative.speak(t); return; }
+        const u = new SpeechSynthesisUtterance(t); 
+        u.lang = 'id-ID'; 
+        window.speechSynthesis.speak(u); 
+    };
+
+    const voice = (t) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; window.speechSynthesis.speak(u); };
+    
+    // Klasifikasi Otomatis Ekspedisi dari String No Resi (Ditambahkan awalan JY untuk J&T baru)
+    const getKurir = (r) => { 
+        r = r.toUpperCase(); 
+        if (r.startsWith('CM')) return 'JNE'; 
+        if (r.startsWith('JP') || r.startsWith('JX') || r.startsWith('JY')) return 'J&T'; 
+        if (r.startsWith('SPX')) return 'ShopeeXpress'; 
+        if (r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'Lazada'; 
+        return 'Other'; 
+    };
+
+    window.openModal = (msg, onConfirm, text = "Lanjutkan", cls = "red-btn") => {
+        document.getElementById('modal-title').innerText = "Konfirmasi";
+        document.getElementById('modal-msg').innerText = msg;
+        const btn = document.getElementById('modal-confirm');
+        const cancelBtn = document.getElementById('modal-cancel');
+        btn.innerText = text; btn.className = cls; btn.style.display = 'block'; cancelBtn.style.display = 'block';
+        document.getElementById('modal-overlay').style.display = 'flex';
+        btn.onclick = () => { onConfirm(); window.closeModal(); };
+    };
+
+    window.showAlert = (msg) => {
+        document.getElementById('modal-title').innerText = "Informasi";
+        document.getElementById('modal-msg').innerText = msg;
+        const btn = document.getElementById('modal-confirm');
+        document.getElementById('modal-cancel').style.display = 'none';
+        btn.innerText = "Tutup"; btn.className = "primary-btn";
+        document.getElementById('modal-overlay').style.display = 'flex';
+        btn.onclick = window.closeModal;
+    };
+
+    window.closeModal = () => { document.getElementById('modal-overlay').style.display = 'none'; setTimeout(window.pastikanFokus, 100); };
+    
+    window.showUserGuide = () => { 
+        document.getElementById('changelog-overlay').style.display = 'none';
+        document.getElementById('user-guide-overlay').style.display = 'flex'; 
+        window.renderUserGuide(''); 
+    };
+    
+    window.closeUserGuide = () => { 
+        document.getElementById('user-guide-overlay').style.display = 'none'; 
+    };
+
+    window.filterUserGuide = () => {
+        const query = document.getElementById('search-guide').value.toLowerCase();
+        window.renderUserGuide(query);
+    };
+
+    window.renderUserGuide = (filter) => {
+        const container = document.getElementById('guide-list');
+        let html = '';
+        let hasResult = false;
+        
+        userGuideData.forEach(item => {
+            const titleLower = item.title.toLowerCase();
+            const descLower = item.desc.toLowerCase();
+            const keyLower = item.keywords.toLowerCase();
+            const locLower = item.location.toLowerCase();
+            
+            if (!filter || titleLower.includes(filter) || descLower.includes(filter) || keyLower.includes(filter) || locLower.includes(filter)) {
+                hasResult = true;
+                html += `
+                    <div style="margin-bottom: 15px; border-left: 3px solid #10b981; padding-left: 15px; background: rgba(255,255,255,0.02); padding-top: 10px; padding-bottom: 10px; border-radius: 0 8px 8px 0;">
+                        <div style="font-size: 10px; display: inline-block; background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 4px 8px; border-radius: 6px; margin-bottom: 8px; font-weight: bold; letter-spacing: 0.5px;">📍 Letak: ${item.location}</div>
+                        <div style="font-weight: 800; font-size: 14px; color: white; margin-bottom: 6px;">${item.title}</div>
+                        <div style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">${item.desc}</div>
+                    </div>
+                `;
+            }
+        });
+
+        if (!hasResult) {
+            html = '<div style="text-align: center; opacity: 0.5; padding: 20px; font-size: 13px;">Panduan tidak ditemukan.</div>';
+        }
+        container.innerHTML = html;
+    };
+
+    window.showChangelog = () => { document.getElementById('changelog-overlay').style.display = 'flex'; };
+    window.closeChangelog = () => { document.getElementById('changelog-overlay').style.display = 'none'; };
+
+    window.applyRoleUI = () => {
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.style.display = isAdmin ? '' : 'none';
+        });
+        document.querySelectorAll('.guest-only').forEach(el => {
+            el.style.display = isAdmin ? 'none' : '';
+        });
+        
+        const storeCol = document.getElementById('store-col');
+        if (storeCol) {
+            storeCol.style.gridColumn = isAdmin ? 'span 1' : 'span 2';
+        }
+        window.render();
+    };
+
+    window.lockApp = () => {
+        isScreenLocked = true;
+        isAdmin = false;
+        localStorage.setItem('isScreenLocked', 'true');
+        localStorage.setItem('isAdmin', 'false');
+        
+        const lockOverlay = document.getElementById('lock-screen-overlay');
+        if (lockOverlay) {
+            lockOverlay.style.display = 'flex';
+            lockOverlay.style.animation = 'fadeIn 0.3s ease forwards';
+        }
+        
+        document.getElementById('admin-pass').value = '';
+        document.getElementById('login-error-msg').style.display = 'none';
+        
+        window.applyRoleUI();
+        window.showPage('scan-resi');
+        setTimeout(() => { document.getElementById('admin-pass').focus(); }, 150);
+    };
+
+    window.enterGuestMode = () => {
+        isAdmin = false;
+        isScreenLocked = false;
+        localStorage.setItem('isAdmin', 'false');
+        localStorage.setItem('isScreenLocked', 'false');
+        document.getElementById('lock-screen-overlay').style.display = 'none';
+        document.getElementById('nav-lock').classList.remove('active');
+        window.applyRoleUI();
+        window.pastikanFokus();
+    };
+
+    window.verifyAdmin = () => {
+        const p = document.getElementById('admin-pass').value.trim();
+        if(p === 'admin123') {
+            isAdmin = true;
+            isScreenLocked = false;
+            localStorage.setItem('isAdmin', 'true');
+            localStorage.setItem('isScreenLocked', 'false');
+            document.getElementById('lock-screen-overlay').style.display = 'none';
+            document.getElementById('nav-lock').classList.remove('active');
+            document.getElementById('admin-pass').value = '';
+            window.applyRoleUI();
+            window.pastikanFokus();
+        } else {
+            document.getElementById('login-error-msg').style.display = 'block';
+            const box = document.getElementById('login-box');
+            box.classList.add('shake-animation');
+            setTimeout(() => box.classList.remove('shake-animation'), 400);
+            document.getElementById('admin-pass').value = '';
+            document.getElementById('admin-pass').focus({ preventScroll: true });
+        }
+    };
+
+    window.showRiwayat = () => {
+        const riwayatMap = {};
+        data.forEach(item => {
+            const dateStr = new Date(item.timestamp).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+            if (!riwayatMap[dateStr]) riwayatMap[dateStr] = [];
+            riwayatMap[dateStr].push(item);
+        });
+        const sortedDates = Object.keys(riwayatMap).sort((a, b) => riwayatMap[b][0].timestamp - riwayatMap[a][0].timestamp);
+        let html = '<table style="width:100%; border-collapse: collapse; text-align: left;"><thead><tr><th>Tanggal</th><th>Total</th><th>Aksi</th></tr></thead><tbody>';
+        if (!sortedDates.length) html += '<tr><td colspan="3" style="text-align:center; padding:20px;">Kosong.</td></tr>';
+        else sortedDates.forEach(date => {
+            html += `<tr><td style="padding:12px 10px;">${date}</td><td style="padding:12px 10px; font-weight:bold;">${riwayatMap[date].length} Resi</td><td style="padding:12px 10px; display: flex; gap: 8px; flex-wrap: wrap;"><button onclick="window.lihatRiwayatTanggal('${date}')" class="primary-btn" style="width:auto; padding:6px 12px; margin:0; font-size:12px;">👁️ Lihat</button><button onclick="window.exportRiwayatTanggal('${date}')" class="success-btn admin-only" style="width:auto; padding:6px 12px; margin:0; font-size:12px; display:${isAdmin ? 'block' : 'none'};">📥 Export</button></td></tr>`;
+        });
+        document.getElementById('riwayat-list').innerHTML = html + '</tbody></table>';
+        document.getElementById('riwayat-overlay').style.display = 'flex';
+    };
+
+    window.closeRiwayat = () => { document.getElementById('riwayat-overlay').style.display = 'none'; window.pastikanFokus(); };
+
+    window.lihatRiwayatTanggal = (dateStr) => {
+        const items = data.filter(i => new Date(i.timestamp).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) === dateStr);
+        document.getElementById('riwayat-detail-title').innerText = `📅 Detail: ${dateStr}`;
+        let h = '';
+        items.forEach((i, idx) => h += `<tr><td>${idx+1}</td><td>${i.jam}</td><td>${i.resi}</td><td>${i.toko}</td><td>${i.kurir}</td></tr>`);
+        document.getElementById('riwayat-detail-tbody').innerHTML = h;
+        document.getElementById('riwayat-overlay').style.display = 'none';
+        document.getElementById('riwayat-detail-overlay').style.display = 'flex';
+    };
+
+    window.exportRiwayatTanggal = (dateStr) => {
+        const items = data.filter(i => new Date(i.timestamp).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) === dateStr);
+        if (!items.length) return window.showAlert("Tidak ada data untuk tanggal ini.");
+        
+        let csv = 'No;Tanggal;Jam;Resi;Kurir;Toko';
+        items.forEach((i, idx) => {
+            const tgl = new Date(i.timestamp).toLocaleDateString('id-ID');
+            csv += `\n${idx+1};${tgl};${i.jam};${i.resi};${i.kurir};${i.toko}`;
+        });
+        
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); 
+        a.href = url; 
+        a.download = `Riwayat_Scan_${dateStr.replace(/\s+/g, '_')}.csv`; 
+        a.click();
+    };
+
+    window.tutupLihatRiwayat = () => { document.getElementById('riwayat-detail-overlay').style.display = 'none'; document.getElementById('riwayat-overlay').style.display = 'flex'; };
+
+    window.bukaModalDownloadCSVToko = () => {
+        const startOfDay = new Date().setHours(0,0,0,0);
+        const td = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
+        if (!td.length) return window.showAlert('Belum ada data resi yang masuk hari ini.');
+        
+        const storesToday = [...new Set(td.map(i => i.toko))].sort();
+        
+        const select = document.getElementById('select-csv-toko');
+        select.innerHTML = '';
+        storesToday.forEach(toko => {
+            const opt = document.createElement('option');
+            opt.value = toko;
+            opt.innerText = toko;
+            select.appendChild(opt);
+        });
+        
+        document.getElementById('csv-toko-overlay').style.display = 'flex';
+    };
+
+    window.eksekusiDownloadCSVToko = () => {
+        const selectedStore = document.getElementById('select-csv-toko').value;
+        if(!selectedStore) return;
+        
+        const startOfDay = new Date().setHours(0,0,0,0);
+        const filtered = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay && i.toko === selectedStore);
+        
+        if(!filtered.length) {
+            window.showAlert('Data kosong untuk toko ini.');
+            return;
+        }
+        
+        const now = new Date();
+        let csv = 'No;Tanggal;Jam;Resi;Kurir;Toko';
+        filtered.forEach((i, idx) => {
+            const tgl = new Date(i.timestamp).toLocaleDateString('id-ID');
+            csv += `\n${idx+1};${tgl};${i.jam};${i.resi};${i.kurir};${i.toko}`;
+        });
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); 
+        a.href = url; 
+        a.download = `Toko_${selectedStore.replace(/\s+/g, '_')}_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; 
+        a.click();
+        
+        document.getElementById('csv-toko-overlay').style.display = 'none';
+    };
+
+    window.simpanDataHariIni = () => {
+        const td = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= new Date().setHours(0,0,0,0));
+        if (!td.length) return window.showAlert('Belum ada data resi hari ini untuk disimpan.');
+        
+        document.getElementById('simpan-data-msg').innerText = `Terdapat ${td.length} resi hari ini. Sistem Cloud Firebase sudah otomatis menyimpan data Anda secara real-time. Pilih tindakan selanjutnya:`;
+        document.getElementById('simpan-data-overlay').style.display = 'flex';
+    };
+
+    window.eksekusiUnduhSemuaCSV = () => {
+        const td = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= new Date().setHours(0,0,0,0));
+        const now = new Date();
+        let csv = 'No;Tanggal;Jam;Resi;Kurir;Toko';
+        td.forEach((i, idx) => {
+            const tgl = new Date(i.timestamp).toLocaleDateString('id-ID');
+            csv += `\n${idx+1};${tgl};${i.jam};${i.resi};${i.kurir};${i.toko}`;
+        });
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; 
+        a.download = `rekap_semua_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; 
+        a.click();
+        
+        window.tutupSimpanData(true);
+    };
+
+    window.tutupSimpanData = (showNotif = false) => {
+        document.getElementById('simpan-data-overlay').style.display = 'none';
+        if(showNotif) {
+            window.showAlert("Penyimpanan selesai! Data Anda sudah aman di riwayat Cloud.");
+        }
+    };
+
+    window.updateHeaderDisplay = () => {
+        const storeNameEl = document.getElementById('display-store-name');
+        const storeAddrEl = document.getElementById('display-store-address');
+        if (storeNameEl) storeNameEl.innerText = storeInfo.name;
+        if (storeAddrEl) storeAddrEl.innerText = storeInfo.address;
+        
+        const inputStoreName = document.getElementById('input-store-name');
+        const inputStoreAddress = document.getElementById('input-store-address');
+        if(inputStoreName) inputStoreName.value = storeInfo.name;
+        if(inputStoreAddress) inputStoreAddress.value = storeInfo.address;
+    };
+
+    window.simpanIdentitasToko = async () => {
+        const n = document.getElementById('input-store-name').value.trim();
+        const a = document.getElementById('input-store-address').value.trim();
+        if (!n || !a) return window.showAlert("Isi semua data!");
+        storeInfo.name = n; storeInfo.address = a;
+        if (auth.currentUser && db) await setDoc(getSettingsDoc(), { name: n, address: a }, { merge: true });
+        window.showAlert("Tersimpan!"); window.updateHeaderDisplay();
+    };
+
+    window.applyThemeStyle = (theme, customColor = null, isCustomBg = false, customBgBase64 = null) => {
+        const root = document.documentElement;
+        if (theme !== 'custom' && themeBackgrounds[theme]) {
+            root.setAttribute('data-theme', theme);
+            root.style.setProperty('--bg-image', themeBackgrounds[theme]);
+        } else if (theme === 'custom') {
+            root.setAttribute('data-theme', 'custom');
+            if (customColor) {
+                root.style.setProperty('--primary-gradient', `linear-gradient(135deg, ${customColor} 0%, #000 150%)`);
+                root.style.setProperty('--accent-blue', customColor);
+            }
+            if (customBgBase64) {
+                root.style.setProperty('--bg-image', `url(${customBgBase64})`);
+            }
+        } else {
+            root.setAttribute('data-theme', 'default');
+            root.style.setProperty('--bg-image', themeBackgrounds['default']);
+        }
+    };
+
+    window.updateThemeUI = (theme) => {
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            if(btn.getAttribute('data-theme-btn') === theme) {
+                btn.style.boxShadow = '0 0 0 3px rgba(255,255,255,0.8)';
+            } else {
+                btn.style.boxShadow = 'none';
+            }
+        });
+        const colorPicker = document.getElementById('custom-color-picker');
+        if(colorPicker && storeInfo.customColor) colorPicker.value = storeInfo.customColor;
+    };
+
+    window.gantiTema = async (themeName) => {
+        if (isAdmin) {
+            storeInfo.theme = themeName;
+            storeInfo.customColor = null;
+            storeInfo.customBgBase64 = null;
+        }
+        
+        window.applyThemeStyle(themeName);
+        window.updateThemeUI(themeName);
+        
+        if (isAdmin) {
+            if (auth && auth.currentUser && db) {
+                await setDoc(getSettingsDoc(), { theme: themeName, customColor: null, customBgBase64: null }, { merge: true });
+            }
+            localStorage.setItem('settings', JSON.stringify(storeInfo));
+            window.showAlert(`Tema diubah menjadi: ${themeName}`);
+        } else {
+            window.showAlert(`Tema sementara diubah menjadi: ${themeName} (Mode Guest)`);
+        }
+    };
+
+    window.terapkanTemaKustom = async () => {
+        const color = document.getElementById('custom-color-picker').value;
+        const fileInput = document.getElementById('custom-bg-upload');
+        let base64 = isAdmin ? (storeInfo.customBgBase64 || null) : null;
+
+        if (fileInput.files && fileInput.files[0]) {
+            const file = fileInput.files[0];
+            try {
+                const reader = new FileReader();
+                base64 = await new Promise((resolve, reject) => {
+                    reader.onload = (ev) => resolve(ev.target.result);
+                    reader.onerror = (err) => reject(err);
+                    reader.readAsDataURL(file);
+                });
+            } catch (err) {
+                return window.showAlert("Gagal memproses gambar background: " + err.message);
+            }
+        }
+
+        if (isAdmin) {
+            storeInfo.theme = 'custom';
+            storeInfo.customColor = color;
+            storeInfo.customBgBase64 = base64;
+        }
+        
+        window.applyThemeStyle('custom', color, true, base64);
+        window.updateThemeUI('custom');
+
+        if (isAdmin) {
+            if (auth && auth.currentUser && db) {
+                await setDoc(getSettingsDoc(), { theme: 'custom', customColor: color, customBgBase64: base64 }, { merge: true });
+            }
+            localStorage.setItem('settings', JSON.stringify(storeInfo));
+            window.showAlert("Tema kustom berhasil diterapkan!");
+        } else {
+            window.showAlert("Tema kustom sementara diterapkan! (Mode Guest)");
+        }
+    };
+    
+    window.resetTema = () => window.gantiTema('default');
+
+    window.showPage = (id) => {
+        activePage = id;
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => { if(n.id !== 'nav-lock' || !isScreenLocked) n.classList.remove('active'); });
+        const targetPage = document.getElementById('page-' + id);
+        if (targetPage) targetPage.classList.add('active');
+        const targetNav = document.getElementById('nav-' + id);
+        if (targetNav) targetNav.classList.add('active');
+        window.scrollTo(0, 0); window.pastikanFokus();
+    };
+
+    window.pastikanFokus = () => {
+        const modal = document.getElementById('modal-overlay');
+        const camera = document.getElementById('camera-overlay');
+        const csvModal = document.getElementById('csv-toko-overlay');
+        const simpanModal = document.getElementById('simpan-data-overlay');
+        const deleteModal = document.getElementById('modal-delete-store-overlay');
+        const guideModal = document.getElementById('user-guide-overlay');
+        
+        if ((modal && modal.style.display === 'flex') || 
+            (camera && camera.style.display === 'flex') ||
+            (csvModal && csvModal.style.display === 'flex') ||
+            (simpanModal && simpanModal.style.display === 'flex') ||
+            (deleteModal && deleteModal.style.display === 'flex') ||
+            (guideModal && guideModal.style.display === 'flex')) return;
+            
+        if (isScreenLocked) return;
+        
+        const active = document.activeElement;
+        if (activePage === 'scan-resi') { 
+            // Jangan paksa fokus kembali ke kolom scan jika user sedang berinteraksi pada elemen form lain
+            if (isAdmin && active && 
+                active.id !== 'search' && 
+                active.id !== 'store' && 
+                active.id !== 'input-cancel-resi' && 
+                active.tagName !== 'BUTTON' && 
+                active.tagName !== 'SELECT' && 
+                active.tagName !== 'OPTION') { 
+                scanInput.focus({ preventScroll: true }); 
+            }
+        }
+    };
+
+    window.render = () => {
+        const q = (searchInput.value || '').toLowerCase();
+        const filterToko = document.getElementById('filter-toko-checkbox').checked;
+        const selectedStore = storeSelect.value;
+        const startOfDay = new Date().setHours(0,0,0,0);
+        let filtered = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay && i.resi.toLowerCase().includes(q));
+        if (filterToko) filtered = filtered.filter(i => i.toko === selectedStore);
+        
+        const thead = document.querySelector('#page-scan-resi table thead tr');
+        if (thead) {
+            thead.innerHTML = `<th>No</th><th>Jam</th><th>Resi</th><th>Toko</th><th>Kurir</th>${isAdmin ? '<th class="admin-only">Aksi</th>' : ''}`;
+        }
+
+        let h = filtered.length === 0 ? `<tr><td colspan="${isAdmin ? 6 : 5}" style="text-align:center; opacity:0.5;">Kosong</td></tr>` : '';
+        filtered.forEach((i, idx) => {
+            h += `<tr><td>${idx+1}</td><td>${i.jam}</td><td>${i.resi}</td><td>${i.toko}</td><td>${i.kurir}</td>`;
+            if (isAdmin) {
+                h += `<td class="admin-only"><button onclick="window.konfirmasiHapusItem('${i.id}')" style="background:#ef4444; padding:5px 10px; width:auto; border-radius:8px; font-size:10px;">Hapus</button></td>`;
+            }
+            h += `</tr>`;
+        });
+        const tbody = document.getElementById('tbody');
+        if (tbody) tbody.innerHTML = h;
+        
+        const todayData = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
+        
+        // --- Filter Leaderboard ---
+        const lbFilter = document.getElementById('leaderboard-filter');
+        const lbFilterValue = lbFilter ? lbFilter.value : 'ALL';
+        
+        const stat = {}; 
+        let filteredLbDataCount = 0;
+
+        todayData.forEach(i => {
+            const tokoUpper = (i.toko || '').toUpperCase();
+            if (lbFilterValue === 'ALL' || tokoUpper.startsWith(lbFilterValue)) {
+                stat[i.toko] = (stat[i.toko] || 0) + 1;
+                filteredLbDataCount++;
+            }
+        });
+
+        const srt = Object.entries(stat).sort((a, b) => b[1] - a[1]);
+        let rnk = '';
+        
+        srt.slice(0, 10).forEach((s, idx) => rnk += `${idx+1}. ${s[0]} <b>(${s[1]})</b><br>`);
+        if (srt.length === 0) rnk += '<span style="opacity:0.5; font-style:italic;">Belum ada data untuk platform ini.</span><br>';
+        
+        const summary = document.getElementById('summary');
+        if (summary) {
+            let totalStr = `📦 Total Keseluruhan: <b style="color:var(--accent-blue);">${todayData.length}</b>`;
+            if (lbFilterValue !== 'ALL') {
+                totalStr = `📦 Total ${lbFilterValue}: <b style="color:var(--accent-blue);">${filteredLbDataCount}</b> <span style="opacity:0.6; font-size:11px;">(dari total: ${todayData.length})</span>`;
+            }
+            summary.innerHTML = `${rnk}<div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); font-size: 13px;">${totalStr}</div>`;
+        }
+    };
+
+    window.tambahResi = async () => {
+        let v = scanInput.value.trim(); 
+        v = v.replace(/\s+/g, '');
+        if (!v) return;
+
+        // Validasi Resi Cancel (Blacklist)
+        if (cancelledResi.includes(v.toUpperCase())) {
+            const kurirCancel = getKurir(v.toUpperCase());
+            playErrorBeep(); 
+            voice('RESI CANCEL JANGAN DIKIRIM');
+            scanInput.value = '';
+            
+            window.showAlert(`🚨 PERINGATAN KERAS! 🚨\n\nResi ${kurirCancel} (${v}) terdaftar sebagai pesanan CANCEL / DIBATALKAN.\n\nJANGAN DIKIRIM!`);
+            
+            const stat = document.getElementById('status');
+            if (stat) {
+                stat.innerText = "❌ RESI CANCEL TERSCAN!";
+                stat.style.color = "#ef4444";
+                setTimeout(() => { stat.innerText = "Sistem Siap"; stat.style.color = "var(--accent-blue)"; }, 4000);
+            }
+            return;
+        }
+        
+        const kurir = getKurir(v); const toko = storeSelect.value;
+        if (kurir === 'Other') { 
+            playErrorBeep(); 
+            voice('Format salah'); 
+            scanInput.value = ''; 
+            return; 
+        }
+
+        // Validasi Format & Digit Karakter Ekspedisi Utama (Diperbarui untuk mendukung JY)
+        let isValidLength = true;
+        let errMsg = '';
+        if (v.startsWith('SPX') && v.length !== 17) {
+            isValidLength = false;
+            errMsg = `Resi SPX harus 17 karakter (Saat ini terbaca: ${v.length} karakter).`;
+        } else if ((v.startsWith('JX') || v.startsWith('JP') || v.startsWith('JY')) && v.length !== 12) {
+            isValidLength = false;
+            errMsg = `Resi J&T (JX/JP/JY) harus 12 karakter (Saat ini terbaca: ${v.length} karakter).`;
+        } else if (kurir === 'Lazada' && v.length < 12) {
+            isValidLength = false;
+            errMsg = `Resi Lazada terlalu pendek (Saat ini terbaca: ${v.length} karakter).`;
+        }
+        
+        if (!isValidLength) {
+            playErrorBeep(); 
+            voice('Karakter tidak sesuai, silakan input manual');
+            scanInput.value = '';
+            window.showAlert(`❌ Gagal Tersimpan: ${errMsg}\n\nBarcode mungkin rusak. Silakan KETIK MANUAL.`);
+            return;
+        }
+
+        // Cegah Duplikasi Resi yang Sudah Terpindai Sebelumnya
+        if (data.find(i => i.resi === v)) { 
+            playErrorBeep(); 
+            voice('Duplikat'); 
+            scanInput.value = ''; 
+            return; 
+        }
+
+        const tokoUpper = toko.toUpperCase();
+        let isJneShopeeWarning = false; 
+        
+        // --- VALIDASI FILTER & PROTEKSI SILANG TOKO (SHOPEE vs TIKTOK vs LAZADA) ---
+        if (tokoUpper.startsWith('TIKTOK')) {
+            if (kurir === 'ShopeeXpress') {
+                playErrorBeep();
+                voice('Resi Shopee masuk Toko Tiktok');
+                scanInput.value = '';
+                window.showAlert('❌ Gagal: Resi ShopeeXpress (SPX) tidak boleh di-scan di Toko TIKTOK!');
+                return;
+            }
+            if (kurir !== 'J&T') {
+                playErrorBeep(); 
+                voice('Bukan resi J and T'); 
+                scanInput.value = ''; 
+                window.showAlert('❌ Gagal: Toko TIKTOK hanya untuk resi J&T.');
+                return; 
+            }
+        } else if (tokoUpper.startsWith('SHOPEE')) {
+            if (kurir === 'J&T') {
+                playErrorBeep();
+                voice('Resi Tiktok masuk Toko Shopee');
+                scanInput.value = '';
+                window.showAlert('❌ Gagal: Resi J&T tidak boleh di-scan di Toko SHOPEE!');
+                return;
+            }
+            
+            // Aturan khusus: Diperbolehkan men-scan JNE di Toko SHOPEE namun dengan suara alarm & teks peringatan pisah resi
+            if (kurir === 'JNE') {
+                isJneShopeeWarning = true;
+            } else if (kurir !== 'ShopeeXpress') {
+                playErrorBeep(); 
+                voice('Bukan resi Shopee atau JNE'); 
+                scanInput.value = ''; 
+                window.showAlert('❌ Gagal: Toko SHOPEE hanya untuk resi SPX atau JNE.');
+                return; 
+            }
+        } else if (tokoUpper.startsWith('LAZADA')) {
+            if (kurir !== 'Lazada' && kurir !== 'JNE' && kurir !== 'J&T') {
+                playErrorBeep(); 
+                voice('Bukan resi Lazada'); 
+                scanInput.value = ''; 
+                window.showAlert('❌ Gagal: Toko LAZADA hanya untuk resi LEX, JNE, atau J&T.');
+                return; 
+            }
+        }
+
+        const timestamp = Date.now();
+        const jam = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+        const docId = timestamp.toString() + Math.random().toString(36).substr(2, 6); 
+        const newItem = { jam, resi: v, kurir, toko, timestamp, id: docId };
+        data.unshift(newItem); localStorage.setItem('gudangData', JSON.stringify(data)); window.render();
+        if (auth.currentUser && db) { 
+            try { 
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'gudangData', docId), { jam, resi: v, kurir, toko, timestamp }); 
+            } catch (err) { console.error("Gagal simpan ke DB", err); } 
+        }
+        
+        // Berikan Indikasi Peringatan Suara Khusus Jika Paket Menggunakan JNE di Toko Shopee
+        if (isJneShopeeWarning) {
+            playWarningBeep(); 
+            voice('Pisahkan resi JNE'); 
+            
+            const stat = document.getElementById('status');
+            if (stat) {
+                stat.innerText = "⚠️ RESI JNE BERHASIL - PISAHKAN RESI!";
+                stat.style.color = "#f59e0b";
+                setTimeout(() => { stat.innerText = "Sistem Siap"; stat.style.color = "var(--accent-blue)"; }, 4000);
+            }
+            
+            window.showAlert(`⚠️ RESI JNE BERHASIL TERSIMPAN ⚠️\n\nToko Shopee mendeteksi resi JNE (${v}).\n\nHarap PISAHKAN paket ini dari tumpukan ekspedisi utama ShopeeXpress (SPX)!`);
+        } else {
+            playSuccessBeep(); 
+            voice('Berhasil'); 
+        }
+        
+        scanInput.value = '';
+    };
+
+    window.konfirmasiHapusSemua = () => {
+        const startOfDay = new Date().setHours(0,0,0,0);
+        const todayItems = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
+        if (todayItems.length === 0) return window.showAlert("Data kosong.");
+        window.openModal("Hapus semua data hari ini?", async () => { 
+            if (auth.currentUser && db) {
+                try {
+                    const deleteOps = todayItems.map(item => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'gudangData', item.id.toString())));
+                    await Promise.all(deleteOps);
+                } catch (err) { console.error(err); }
+            }
+            data = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) < startOfDay);
+            localStorage.setItem('gudangData', JSON.stringify(data)); window.render();
+        });
+    };
+
+    window.konfirmasiHapusItem = (id) => window.openModal("Hapus resi?", async () => { 
+        if (auth.currentUser && db) {
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'gudangData', id.toString()));
+            } catch(e) { console.error("Gagal hapus DB", e); }
+        }
+        data = data.filter(i => i.id.toString() !== id.toString()); 
+        localStorage.setItem('gudangData', JSON.stringify(data)); 
+        window.render();
+    });
+
+    window.tambahResiCancel = async () => {
+        const inputEl = document.getElementById('input-cancel-resi');
+        let v = inputEl.value.trim().toUpperCase();
+        v = v.replace(/\s+/g, '');
+        if (!v) return;
+
+        const kurir = getKurir(v);
+        if (kurir === 'Other') { 
+            return window.showAlert("Format resi tidak dikenali!");
+        }
+
+        let isValidLength = true;
+        let errMsg = '';
+        if (v.startsWith('SPX') && v.length !== 17) {
+            isValidLength = false;
+            errMsg = `Resi SPX harus 17 karakter.`;
+        } else if ((v.startsWith('JX') || v.startsWith('JP') || v.startsWith('JY')) && v.length !== 12) {
+            isValidLength = false;
+            errMsg = `Resi J&T harus 12 karakter.`;
+        } else if (kurir === 'Lazada' && v.length < 12) {
+            isValidLength = false;
+            errMsg = `Resi Lazada terlalu pendek.`;
+        }
+        
+        if (!isValidLength) {
+            return window.showAlert(`❌ Gagal Diblokir: ${errMsg}`);
+        }
+
+        if (cancelledResi.includes(v)) return window.showAlert("Nomor resi ini sudah ada di daftar cancel!");
+
+        cancelledResi.unshift(v);
+        storeInfo.cancelledResi = cancelledResi;
+        window.renderCancelResi();
+
+        if (auth.currentUser && db) {
+            try { await setDoc(getSettingsDoc(), { cancelledResi: cancelledResi }, { merge: true }); } 
+            catch (e) { console.warn("Gagal sinkron resi cancel ke cloud:", e); }
+        }
+        
+        localStorage.setItem('settings', JSON.stringify(storeInfo));
+        inputEl.value = '';
+        window.showAlert(`Berhasil memblokir resi ${kurir}:\n${v}`);
+    };
+
+    window.hapusResiCancel = async (resi) => {
+        cancelledResi = cancelledResi.filter(r => r !== resi);
+        storeInfo.cancelledResi = cancelledResi;
+        window.renderCancelResi();
+
+        if (auth.currentUser && db) {
+            try { await setDoc(getSettingsDoc(), { cancelledResi: cancelledResi }, { merge: true }); } 
+            catch (e) { console.warn("Gagal hapus resi cancel di cloud:", e); }
+        }
+        localStorage.setItem('settings', JSON.stringify(storeInfo));
+    };
+
+    window.renderCancelResi = () => {
+        const container = document.getElementById('list-cancel-resi');
+        if (!container) return;
+        
+        if (cancelledResi.length === 0) {
+            container.innerHTML = '<div style="font-size: 12px; opacity: 0.5; text-align: center; padding: 10px;">Belum ada resi cancel.</div>';
+            return;
+        }
+        
+        let html = '';
+        cancelledResi.forEach(r => {
+            const kurirName = getKurir(r);
+            html += `<div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 8px 12px; margin-bottom: 6px; border-radius: 8px; border-left: 3px solid #ef4444;">
+                <div>
+                    <span style="font-family: monospace; color: white; font-weight: bold; font-size: 13px;">${r}</span>
+                    <div style="font-size: 10px; color: var(--accent-blue); margin-top: 2px;">📦 Ekspedisi: ${kurirName}</div>
+                </div>
+                <button onclick="window.hapusResiCancel('${r}')" style="width: auto; margin: 0; padding: 4px 10px; font-size: 11px; background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.5); border-radius: 6px;">Hapus</button>
+            </div>`;
+        });
+        container.innerHTML = html;
+    };
+
+    // --- INTEGRASI FITUR ANALISIS AI LOGISTIK ---
+    window.analisisAI = async () => {
+        const startOfDay = new Date().setHours(0,0,0,0);
+        const todayData = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
+        
+        if (!todayData.length) {
+            return window.showAlert("Tidak ada data logistik pengiriman hari ini untuk dianalisis.");
+        }
+
+        document.getElementById('ai-loading').style.display = 'block';
+        document.getElementById('ai-container').style.display = 'none';
+
+        const stats = {}; todayData.forEach(i => stats[i.toko] = (stats[i.toko] || 0) + 1);
+        
+        const prompt = `Buatkan ringkasan singkat dan masukan sederhana untuk data logistik pengiriman gudang hari ini:
+        - Pengiriman: ${JSON.stringify(stats)}
+        
+        Berikan jawaban yang santai, bentuk poin-poin yang sangat simpel, langsung ke intinya, dan mudah dimengerti oleh staf gudang biasa.`;
+
+        try {
+            if (!activeGeminiModel) {
+                try {
+                    const checkModels = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey);
+                    const modelsData = await checkModels.json();
+                    if (modelsData.models) {
+                        const validModels = modelsData.models.filter(m => 
+                            m.supportedGenerationMethods && 
+                            m.supportedGenerationMethods.includes("generateContent") && 
+                            m.name.includes("gemini")
+                        );
+                        let bestModel = validModels.find(m => m.name.includes("gemini-1.5-flash"));
+                        if (!bestModel) bestModel = validModels.find(m => m.name.includes("gemini-1.5-pro"));
+                        if (!bestModel && validModels.length > 0) bestModel = validModels[0];
+                        if (bestModel) activeGeminiModel = bestModel.name;
+                    }
+                } catch(e) {
+                    console.warn("Gagal cek model otomatis", e);
+                }
+                if (!activeGeminiModel) activeGeminiModel = "models/gemini-1.5-flash";
+            }
+
+            let endpointModel = activeGeminiModel.startsWith("models/") ? activeGeminiModel : "models/" + activeGeminiModel;
+            let resultText = "";
+            let lastErrorMsg = "";
+            const delays = [1000, 2000, 4000];
+            
+            // Mekanisme retry exponential backoff jika request mengalami kendala
+            for (let i = 0; i < 4; i++) { 
+                try {
+                    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/" + endpointModel + ":generateContent?key=" + apiKey, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    
+                    if (!response.ok) throw new Error(`API Error ${response.status}`);
+                    const res = await response.json();
+                    if (res.candidates?.[0]?.content) {
+                        resultText = res.candidates[0].content.parts[0].text;
+                        break;
+                    }
+                } catch (e) {
+                    lastErrorMsg = e.message;
+                    if (i === 3) throw new Error(lastErrorMsg);
+                    await new Promise(r => setTimeout(r, delays[i])); 
+                }
+            }
+
+            document.getElementById('ai-loading').style.display = 'none';
+            document.getElementById('ai-container').style.display = 'block';
+            
+            let formattedText = resultText.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\*(.*?)\*/g, '<i>$1</i>');
+            document.getElementById('ai-result').innerHTML = formattedText;
+
+            if (performanceChart) performanceChart.destroy();
+            
+            const labels = Object.keys(stats);
+            const deliveryData = labels.map(l => stats[l] || 0);
+
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Pengiriman',
+                        data: deliveryData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: '#3b82f6',
+                        borderWidth: 1
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } } }
+                }
+            });
+        } catch (err) {
+            document.getElementById('ai-loading').style.display = 'none';
+            window.showAlert("Gagal memanggil AI: " + err.message);
+        }
+    };
+
+    window.toggleSuarakan = () => {
+        const btn = document.getElementById('btn-suara');
+        if (window.speechSynthesis.speaking) {
+            window.speechSynthesis.cancel();
+            btn.innerHTML = '▶️ Suarakan';
+            return;
+        }
+
+        const txt = document.getElementById('ai-result').innerText;
+        if (!txt) return window.showAlert("Lakukan analisis terlebih dahulu!");
+        
+        btn.innerHTML = '⏹️ Hentikan';
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'id-ID';
+        u.onend = () => { btn.innerHTML = '▶️ Suarakan'; };
+        u.onerror = () => { btn.innerHTML = '▶️ Suarakan'; };
+        window.speechSynthesis.speak(u);
+    };
+
+    window.tutupAI = () => { 
+        document.getElementById('ai-container').style.display = 'none'; 
+        window.speechSynthesis.cancel();
+        const btn = document.getElementById('btn-suara');
+        if (btn) btn.innerHTML = '▶️ Suarakan';
+    };
+
+    // --- INTEGRASI PWA & DOWNLOAD INSTALASI NATIVE ---
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+    });
+
+    window.downloadHP = () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('User menyetujui instalasi PWA di Handphone');
+                }
+                deferredPrompt = null;
+            });
+        } else {
+            window.showAlert(`📱 CARA INSTAL DI HANDPHONE (PWA):\n\n1. Buka browser web (Google Chrome di Android, atau Safari di iPhone).\n2. Ketuk ikon menu (titik tiga di kanan atas Chrome, atau tombol Share/Bagikan di bawah Safari).\n3. Cari dan pilih opsi "Tambahkan ke Layar Utama" atau "Instal Aplikasi".\n4. Aplikasi Scanner Gudang Lite akan langsung terpasang sebagai aplikasi mandiri di HP Anda!`);
+        }
+    };
+
+    window.downloadWindows = () => {
+        window.showAlert(`💻 INSTAL DI WINDOWS / KOMPUTER:\n\n1. Pastikan Anda membuka halaman web ini menggunakan Google Chrome atau Microsoft Edge.\n2. Lihat di bagian kanan bilah alamat (URL Bar) browser Anda.\n3. Ketuk ikon monitor dengan panah bawah (instal) atau klik menu titik tiga di browser Anda lalu pilih "Instal Scanner Gudang Lite...".\n4. Aplikasi desktop mandiri (.exe/App) akan langsung terpasang di Desktop PC Windows Anda!`);
+    };
+
+    scanInput.onkeydown = (e) => { if (e.key === 'Enter') window.tambahResi(); };
+    searchInput.oninput = window.render;
+    
+    document.getElementById('filter-toko-checkbox').addEventListener('change', function(e) {
+        localStorage.setItem('filterStoreChecked', e.target.checked);
+        window.render();
+    });
+
+    window.onload = async () => { 
+        handleOfflineFallback(); await initAuthAndSync();
+        window.applyRoleUI();
+        
+        if (localStorage.getItem('filterStoreChecked') === 'true') {
+            document.getElementById('filter-toko-checkbox').checked = true;
+        }
+
+        document.addEventListener('mouseup', () => setTimeout(window.pastikanFokus, 150)); 
+        
+        const cancelResiInput = document.getElementById('input-cancel-resi');
+        if (cancelResiInput) {
+            cancelResiInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') window.tambahResiCancel();
+            });
+        }
+
+        const adminPassInput = document.getElementById('admin-pass');
+        adminPassInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') window.verifyAdmin();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const modalOverlay = document.getElementById('modal-overlay');
+            if (modalOverlay && modalOverlay.style.display === 'flex' && e.key === 'Enter') {
+                e.preventDefault(); e.stopPropagation();
+                document.getElementById('modal-confirm').click();
+            }
+        }, true);
+
+        setTimeout(() => { 
+            const passInput = document.getElementById('admin-pass');
+            if (isScreenLocked && passInput) passInput.focus({ preventScroll: true }); 
+        }, 300);
+    };
+</script>
+
+<!-- PWA Service Worker Registration -->
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW Gagal:', err));
+        });
+    }
+</script>
+</body>
+</html>
