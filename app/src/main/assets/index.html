@@ -1421,6 +1421,19 @@
     window.showChangelog = () => { document.getElementById('changelog-overlay').style.display = 'flex'; };
     window.closeChangelog = () => { document.getElementById('changelog-overlay').style.display = 'none'; };
 
+    const downloadCsvHelper = (fileName, csvContent) => {
+        if (window.AndroidNative && typeof window.AndroidNative.saveCsvFile === 'function') {
+            window.AndroidNative.saveCsvFile(fileName, csvContent);
+            return;
+        }
+        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+    };
+
     window.showRiwayat = () => {
         const riwayatMap = {};
         data.forEach(item => {
@@ -1458,9 +1471,8 @@
             const tgl = new Date(i.timestamp).toLocaleDateString('id-ID');
             csv += `\n${idx+1};${tgl};${i.jam};${i.resi};${i.kurir};${i.toko}`;
         });
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = `Riwayat_Scan_${dateStr.replace(/\s+/g, '_')}.csv`; a.click();
+        downloadCsvHelper(`Riwayat_Scan_${dateStr.replace(/\s+/g, '_')}.csv`, csv);
+        window.showAlert(`File CSV riwayat tanggal ${dateStr} berhasil disimpan ke folder Download!`);
     };
 
     window.tutupLihatRiwayat = () => { document.getElementById('riwayat-detail-overlay').style.display = 'none'; document.getElementById('riwayat-overlay').style.display = 'flex'; };
@@ -1490,10 +1502,10 @@
             const tgl = new Date(i.timestamp).toLocaleDateString('id-ID');
             csv += `\n${idx+1};${tgl};${i.jam};${i.resi};${i.kurir};${i.toko}`;
         });
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = `Toko_${selectedStore.replace(/\s+/g, '_')}_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; a.click();
+        const fileName = `Toko_${selectedStore.replace(/\s+/g, '_')}_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`;
+        downloadCsvHelper(fileName, csv);
         document.getElementById('csv-toko-overlay').style.display = 'none';
+        window.showAlert(`File ${fileName} berhasil disimpan ke folder Download!`);
     };
 
     window.simpanDataHariIni = () => {
@@ -1511,9 +1523,8 @@
             const tgl = new Date(i.timestamp).toLocaleDateString('id-ID');
             csv += `\n${idx+1};${tgl};${i.jam};${i.resi};${i.kurir};${i.toko}`;
         });
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = `rekap_semua_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; a.click();
+        const fileName = `rekap_semua_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`;
+        downloadCsvHelper(fileName, csv);
         window.tutupSimpanData(true);
     };
 
