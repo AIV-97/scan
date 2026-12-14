@@ -1240,8 +1240,25 @@
                 syncStatusEl.style.color = "#10b981";
             }
 
+            const startPollingFallback = () => {
+                if (window.__supabasePollTimer) return;
+                window.__supabasePollTimer = setInterval(() => {
+                    fetchAllFromSupabase().catch(() => {});
+                }, 5000);
+            };
+
+            const isCanvasPreview =
+                window.location.hostname.includes('usercontent') ||
+                window.location.hostname.includes('scf.usercontent') ||
+                window.location.protocol === 'blob:';
+
+            if (isCanvasPreview) {
+                startPollingFallback();
+                return;
+            }
+
             try {
-                supabaseClient
+                const channel = supabaseClient
                     .channel('gudang-realtime-channel')
                     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gudang_data' }, (payload) => {
                         const newRow = { ...payload.new, timestamp: Number(payload.new.timestamp) || 0 };
@@ -1263,13 +1280,16 @@
                     })
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, (payload) => {
                         if (payload.new && payload.new.config) applyRemoteSettings(payload.new.config);
-                    })
-                    .subscribe();
+                    });
+
+                channel.subscribe((status, err) => {
+                    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || err) {
+                        startPollingFallback();
+                    }
+                });
             } catch (wsErr) {
-                console.warn("Realtime WebSocket dibatasi lingkungan preview, beralih ke auto-sync berkala:", wsErr.message);
-                setInterval(() => {
-                    fetchAllFromSupabase().catch(() => {});
-                }, 5000);
+                console.warn("Realtime WebSocket dibatasi, beralih ke auto-sync berkala:", wsErr.message);
+                startPollingFallback();
             }
 
         } catch (err) {
