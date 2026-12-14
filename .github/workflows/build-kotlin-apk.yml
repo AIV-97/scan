@@ -1,4 +1,4 @@
-name: Build Kotlin Native APK
+name: Build Signed Release APK
 
 on:
   push:
@@ -19,16 +19,46 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 3. Setup Gradle & Build APK
+      - name: 3. Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.5'
 
-      - name: 4. Compile Kotlin & Assemble Debug APK
-        run: gradle assembleDebug
+      - name: 4. Generate Release Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias gudang_key \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass Gudang85Pass! \
+            -keypass Gudang85Pass! \
+            -dname "CN=Scanner Gudang Lite, OU=Logistics, O=Gudang Cibaduyut, L=Bandung, S=Jawa Barat, C=ID"
 
-      - name: 5. Upload File APK
+      - name: 5. Compile & Build Release APK
+        run: gradle assembleRelease
+
+      - name: 6. Zipalign & Sign Release APK
+        run: |
+          BUILD_TOOLS_DIR=$(find $ANDROID_HOME/build-tools -maxdepth 1 | sort -V | tail -n 1)
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/Scanner-Gudang-Lite-Release-Signed.apk"
+
+          $BUILD_TOOLS_DIR/zipalign -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          $BUILD_TOOLS_DIR/apksigner sign \
+            --ks release.keystore \
+            --ks-key-alias gudang_key \
+            --ks-pass pass:Gudang85Pass! \
+            --key-pass pass:Gudang85Pass! \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+          $BUILD_TOOLS_DIR/apksigner verify --verbose "$SIGNED_APK"
+
+      - name: 7. Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Scanner-Gudang-Kotlin-Native-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Scanner-Gudang-Lite-Release-Signed-APK
+          path: app/build/outputs/apk/release/Scanner-Gudang-Lite-Release-Signed.apk
