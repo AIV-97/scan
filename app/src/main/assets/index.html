@@ -6,13 +6,13 @@
     <title>Scanner Gudang Lite</title>
     
     <!-- PWA Meta Tags -->
-    <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2415/2415282.png">
 
-    <!-- Library untuk Grafik dan Camera Scanner -->
+    <!-- Library untuk Grafik, Camera Scanner, dan Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --glass-bg: rgba(15, 23, 42, 0.25);
@@ -43,7 +43,7 @@
             content: '';
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(2, 6, 23, 0.2);
+            background: rgba(2, 6, 23, 0.25);
             z-index: -1;
             transition: background 0.5s ease;
         }
@@ -187,7 +187,7 @@
             bottom: 30px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.35);
+            background: rgba(15, 23, 42, 0.45);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             display: flex;
@@ -220,7 +220,7 @@
 
         .nav-item.active {
             color: #fff;
-            background: rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.12);
         }
 
         .nav-item svg { width: 20px; height: 20px; margin-bottom: 4px; }
@@ -243,7 +243,7 @@
         #modal-overlay, #riwayat-overlay, #riwayat-detail-overlay, #camera-overlay, #csv-toko-overlay, #simpan-data-overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(2, 6, 23, 0.65);
+            background: rgba(2, 6, 23, 0.75);
             display: none; justify-content: center; align-items: center; z-index: 2000;
             backdrop-filter: blur(5px);
         }
@@ -252,7 +252,7 @@
         #modal-overlay { z-index: 4000 !important; }
 
         .modal-content {
-            background: var(--glass-bg);
+            background: rgba(15, 23, 42, 0.9);
             border: 1px solid var(--glass-border);
             padding: 30px;
             border-radius: 32px;
@@ -267,7 +267,7 @@
             background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
             padding: 3px 10px; border-radius: 20px; z-index: 2000;
             font-weight: 800; text-transform: uppercase;
-            max-width: 250px;
+            max-width: 280px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -280,7 +280,7 @@
         /* Kunci Layar Overlay */
         #lock-screen-overlay {
             display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(2, 6, 23, 0.7); z-index: 9999;
+            background: rgba(2, 6, 23, 0.8); z-index: 9999;
             justify-content: center; align-items: center; flex-direction: column;
             backdrop-filter: blur(12px);
         }
@@ -290,7 +290,6 @@
             100% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 5px var(--accent-blue)); }
         }
 
-        /* Login Box */
         @keyframes slideInUp {
             from { opacity: 0; transform: translateY(20px) scale(0.95); }
             to { opacity: 1; transform: translateY(0) scale(1); }
@@ -308,7 +307,7 @@
         
         .modern-login-box {
             display: block;
-            background: rgba(15, 23, 42, 0.35);
+            background: rgba(15, 23, 42, 0.65);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             padding: 35px 30px;
@@ -385,10 +384,10 @@
         .btn-ghost:hover { background: rgba(255,255,255,0.05); color: white; border-color: rgba(255,255,255,0.2); }
 
         /* Tema Kustom & Palet Visual */
-        [data-theme="neon"] { --primary-gradient: linear-gradient(135deg, #d946ef 0%, #9333ea 100%); --accent-blue: #e879f9; --glass-bg: rgba(30, 27, 75, 0.25); }
-        [data-theme="forest"] { --primary-gradient: linear-gradient(135deg, #10b981 0%, #047857 100%); --accent-blue: #34d399; --glass-bg: rgba(2, 44, 34, 0.25); }
-        [data-theme="sunset"] { --primary-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 100%); --accent-blue: #fdba74; --glass-bg: rgba(67, 20, 7, 0.25); }
-        [data-theme="rose"] { --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #be123c 100%); --accent-blue: #fda4af; --glass-bg: rgba(76, 5, 25, 0.25); }
+        [data-theme="neon"] { --primary-gradient: linear-gradient(135deg, #d946ef 0%, #9333ea 100%); --accent-blue: #e879f9; --glass-bg: rgba(30, 27, 75, 0.35); }
+        [data-theme="forest"] { --primary-gradient: linear-gradient(135deg, #10b981 0%, #047857 100%); --accent-blue: #34d399; --glass-bg: rgba(2, 44, 34, 0.35); }
+        [data-theme="sunset"] { --primary-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 100%); --accent-blue: #fdba74; --glass-bg: rgba(67, 20, 7, 0.35); }
+        [data-theme="rose"] { --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #be123c 100%); --accent-blue: #fda4af; --glass-bg: rgba(76, 5, 25, 0.35); }
 
         /* Scanner Modal Specific */
         #qr-reader {
@@ -434,7 +433,7 @@
 </head>
 <body>
 
-<div id="auth-status">Menghubungkan...</div>
+<div id="auth-status">Menghubungkan Supabase...</div>
 
 <!-- Kunci Layar Overlay -->
 <div id="lock-screen-overlay">
@@ -459,8 +458,8 @@
         <div id="login-error-msg">⚠️ Password salah!</div>
 
         <div class="login-actions">
-            <button onclick="window.verifyAdmin()" class="btn-primary-login">Masuk Sekarang</button>
-            <button onclick="window.enterGuestMode()" class="btn-ghost">Mode Guest</button>
+            <button type="button" id="btn-login-submit" onclick="window.verifyAdmin()" class="btn-primary-login">Masuk Sekarang</button>
+            <button type="button" id="btn-guest-submit" onclick="window.enterGuestMode()" class="btn-ghost">Mode Guest</button>
         </div>
     </div>
 </div>
@@ -572,13 +571,11 @@
             <button onclick="window.closeUserGuide()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">✖ Tutup</button>
         </div>
         <input type="text" id="search-guide" placeholder="Cari fitur, tombol, atau letak menu..." oninput="window.filterUserGuide()" style="margin-bottom: 15px; background: rgba(0,0,0,0.3); border-color: rgba(16, 185, 129, 0.4);">
-        <div id="guide-list" style="overflow-y: auto; padding-right: 5px; flex: 1;">
-            <!-- List panduan di-render oleh JS -->
-        </div>
+        <div id="guide-list" style="overflow-y: auto; padding-right: 5px; flex: 1;"></div>
     </div>
 </div>
 
-<!-- Modal Changelog (Riwayat Pembaruan) -->
+<!-- Modal Changelog -->
 <div id="changelog-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 6, 23, 0.65); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px);">
     <div class="modal-content" style="max-width: 500px; width: 90%; max-height: 85vh; display: flex; flex-direction: column; padding: 25px; text-align: left;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
@@ -586,17 +583,14 @@
             <button onclick="window.closeChangelog()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">✖ Tutup</button>
         </div>
         <div style="overflow-y: auto; padding-right: 5px;">
-            
-            <div style="margin-bottom: 15px; border-left: 2px solid var(--accent-blue); padding-left: 15px;">
-                <div style="font-size: 11px; color: var(--text-dim); font-weight: 700;">6 Mei 2026</div>
-                <div style="font-weight: bold; font-size: 14px; color: white;">Versi 11.0 LITE: Fokus pada Kecepatan Pemindaian</div>
+            <div style="margin-bottom: 15px; border-left: 2px solid #10b981; padding-left: 15px;">
+                <div style="font-size: 11px; color: var(--text-dim); font-weight: 700;">Versi Terbaru</div>
+                <div style="font-weight: bold; font-size: 14px; color: white;">Versi 12.1 LITE: Kotlin Native Assets + Audio Boost</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px;">
-                    - ⚡ <b>Sistem Ringan:</b> Menghilangkan menu Visual, Stock, Return, dan Lacak untuk menghemat memori & performa.<br>
-                    - 🔦 <b>Senter Kamera:</b> Mendukung senter (flash) langsung dari layar pemindai kamera.<br>
-                    - 🚫 <b>Manajemen Cancel:</b> Fitur blocklist resi cancel tetap dipertahankan penuh untuk mitigasi pengiriman.
+                    - 🚀 <b>Bebas Limit Harian:</b> Terhubung langsung ke Supabase Realtime.<br>
+                    - 🔊 <b>Suara Lantang:</b> Menggunakan jembatan Native Android Text-to-Speech & ToneGenerator.
                 </div>
             </div>
-
         </div>
     </div>
 </div>
@@ -638,7 +632,7 @@
             <button id="btn-suara" class="ai-btn" onclick="window.toggleSuarakan()" style="background: rgba(255, 255, 255, 0.1);">▶️ Suarakan</button>
         </div>
         <div id="ai-loading" style="display:none; text-align:center; margin-top:15px;">
-            <div style="display:inline-block; width:20px; height:20px; border:3px solid rgba(168,85,247,.3); border-radius:50%; border-top-color:#fff; animation:spin 1s linear infinite;"></div> <span class="small" style="margin-left:8px;">AI sedang menganalisis logistik...</span>
+            <span class="small" style="margin-left:8px;">AI sedang menganalisis logistik...</span>
         </div>
         <div id="ai-container" style="display:none;">
             <div style="height:200px; margin-top:15px;"><canvas id="performanceChart"></canvas></div>
@@ -679,9 +673,7 @@
             <input type="text" id="input-cancel-resi" placeholder="Ketik atau Scan resi cancel..." style="flex: 1; text-transform: uppercase;" autocomplete="off">
             <button onclick="window.tambahResiCancel()" class="red-btn" style="width: auto; padding: 0 15px;">Blokir</button>
         </div>
-        <div id="list-cancel-resi" style="max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 10px;">
-            <!-- List resi cancel di-render oleh JS -->
-        </div>
+        <div id="list-cancel-resi" style="max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 10px;"></div>
     </div>
 
     <div class="box">
@@ -780,64 +772,36 @@
 
     <div class="box" style="text-align:center;">
         <p class="small" style="color:var(--accent-blue); font-weight:800;">STATUS KONEKSI CLOUD: <span id="sync-status">MEMERIKSA...</span></p>
-        
-        <!-- Tombol Download / Pasang Aplikasi -->
-        <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-            <button onclick="window.downloadHP()" id="btn-download-hp" class="success-btn" style="width:auto; margin:0; padding:10px 16px; font-size:12px; display:inline-flex; align-items:center; gap:6px; border-radius:10px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                Instal Aplikasi HP
-            </button>
-            <button onclick="window.downloadWindows()" id="btn-download-win" class="primary-btn" style="width:auto; margin:0; padding:10px 16px; font-size:12px; display:inline-flex; align-items:center; gap:6px; border-radius:10px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                Instal Aplikasi PC
-            </button>
-        </div>
-
-        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 11.0 LITE (Lihat Pembaruan)</p>
+        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.1 LITE Supabase (Lihat Pembaruan)</p>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:20px 0;">
-        <div class="contact-links">
-            <a href="https://wa.me/6285183279294" target="_blank" class="social-link" style="background:#075e54; padding:10px 18px; border-radius:12px; color:white; text-decoration:none; display:inline-flex; align-items:center; gap:8px; font-weight:700;">
-                <svg width="20" height="20" fill="currentColor" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.7 17.8 69.4 27.3 106.2 27.3h.1c122.4 0 222-99.6 222-222 0-59.3-23.2-115.1-65.1-157.1zM223.9 446.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3 18.7-68.1-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-82.7 184.6-184.5 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-5.5-2.8-23.2-8.5-44.2-27.1-16.4-14.6-27.4-32.7-30.6-38.2-3.2-5.6-.3-8.6 2.4-11.3 2.5-2.5 5.5-6.5 8.3-9.8 2.8-3.2 3.7-5.6 5.5-9.3 1.9-3.7.9-6.9-.5-9.8-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 13.2 5.7 23.5 9.2 31.6 11.8 13.3 4.2 25.4 3.6 35 2.2 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg> WhatsApp
-            </a>
-            <a href="https://t.me/noob_permanently" target="_blank" class="social-link" style="background:#0088cc; padding:10px 18px; border-radius:12px; color:white; text-decoration:none; display:inline-flex; align-items:center; gap:8px; font-weight:700;">
-                <svg width="20" height="20" fill="currentColor" viewBox="0 0 448 512"><path d="M446.7 98.6l-67.6 318.8c-5.1 22.5-18.4 28.1-37.3 17.5l-103-75.9-49.7 47.8c-5.5 5.5-10.1 10.1-20.7 10.1l7.4-104.9 190.9-172.5c8.3-7.4-1.8-11.5-12.9-4.1L117.8 284 16.2 252.2c-22.1-6.9-22.5-22.1 4.6-32.7L418.2 66.4c18.4-6.9 34.5 4.1 28.5 32.2z"/></svg> Telegram
-            </a>
-        </div>
         <p class="small" style="margin-top:20px; opacity:0.6;">© 2026 Fraschze - noob_permanetly</p>
     </div>
 </div>
 
-<!-- Firebase SDK & Core Logic -->
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, collection, addDoc, updateDoc, deleteDoc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // --- KONFIGURASI FIREBASE ---
-    const myFirebaseConfig = {
-		apiKey: "AIzaSyB_vu31VxYwLNaRncrVRmj9Tkmmra5Ep_A",
-		authDomain: "resi-32517.firebaseapp.com",
-		projectId: "resi-32517",
-		storageBucket: "resi-32517.firebasestorage.app",
-		messagingSenderId: "900978447491",
-		appId: "1:900978447491:web:5b03ed294be876481af7b6",
-		measurementId: "G-CMJY18BV0G"
-    }; 
-
-    let app, auth, db;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'my-scanresiapp';
-
-    // Menggunakan database default untuk kompatibilitas dan stabilitas sinkronisasi
-    try {
-        let configToUse = myFirebaseConfig;
-        if (typeof __firebase_config !== 'undefined' && __firebase_config && __firebase_config.length > 20) {
-            configToUse = JSON.parse(__firebase_config);
+<script>
+    // --- SAFE STORAGE HELPER (Mencegah crash localStorage di Android WebView) ---
+    const memStorage = {};
+    const safeStorage = {
+        getItem: (k) => {
+            try { return localStorage.getItem(k); } catch (e) { return memStorage[k] || null; }
+        },
+        setItem: (k, v) => {
+            memStorage[k] = String(v);
+            try { localStorage.setItem(k, String(v)); } catch (e) {}
         }
-        app = initializeApp(configToUse);
-        auth = getAuth(app);
-        db = getFirestore(app); 
-    } catch(e) {
-        console.error("Firebase Init Error:", e);
+    };
+
+    // --- KONFIGURASI SUPABASE ---
+    const SUPABASE_URL = 'https://nbrjiefyiodfansdeckz.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_FUW2oVBLXpCMMWIUQXhZ8A_oYbgaLs2';
+    
+    let supabaseClient = null;
+    try {
+        if (window.supabase && window.supabase.createClient) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        }
+    } catch (e) {
+        console.error("Supabase Init Error:", e);
     }
 
     const apiKey = "AIzaSyB_vu31VxYwLNaRncrVRmj9Tkmmra5Ep_A"; 
@@ -846,11 +810,10 @@
     let data = [];
     let storeInfo = { name: "GUDANG CIBADUYUT LAMA 85", address: "Jl. Raya Cibaduyut Lama No.85" };
     let cancelledResi = [];
-    let user = null;
     let performanceChart = null;
     let activePage = 'scan-resi';
-    let isAdmin = localStorage.getItem('isAdmin') === 'true';
-    let isScreenLocked = localStorage.getItem('isScreenLocked') !== 'false';
+    let isAdmin = safeStorage.getItem('isAdmin') === 'true';
+    let isScreenLocked = safeStorage.getItem('isScreenLocked') !== 'false';
 
     if (!isScreenLocked) {
         const lockOverlay = document.getElementById('lock-screen-overlay');
@@ -866,7 +829,6 @@
     let currentScanCallback = null;
     let isContinuousScan = false;
 
-    // Definisikan background untuk masing-masing varian tema
     const themeBackgrounds = {
         'default': "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')",
         'neon': "url('https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=1920&q=80')",
@@ -879,8 +841,8 @@
     const storeSelect = document.getElementById('store');
     const searchInput = document.getElementById('search');
 
-    if (localStorage.getItem('lastSelectedStore') && storeSelect) {
-        storeSelect.value = localStorage.getItem('lastSelectedStore');
+    if (safeStorage.getItem('lastSelectedStore') && storeSelect) {
+        storeSelect.value = safeStorage.getItem('lastSelectedStore');
     }
 
     const defaultStoreOptions = [
@@ -893,13 +855,97 @@
     let deletedStores = [];
     let storeOptionsList = [...defaultStoreOptions];
 
-    // DATABASE PANDUAN PENGGUNAAN (USER GUIDE)
     const userGuideData = [
         { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual. Mendeteksi secara otomatis ekspedisi J&T, SPX, JNE, dan Lazada serta memvalidasi nomor resi yang duplikat.", keywords: "scan, resi, j&t, shopee, lazada, ganda, kamera" },
         { title: "Analisis AI Logistik", location: "Menu 'Scanner' (Bagian Atas)", desc: "Menganalisis performa data logistik pengiriman hari ini menggunakan kecerdasan buatan, lengkap dengan dukungan Text-To-Speech (dibacakan otomatis).", keywords: "ai, analisis, suara, grafik, diagram" },
         { title: "Manajemen Resi Cancel", location: "Menu 'Scanner' (Blocklist)", desc: "Menambahkan daftar nomor resi cancel atau blacklist agar sistem memberikan peringatan keras saat resi tersebut tidak sengaja terpindai.", keywords: "cancel, blacklist, blokir, peringatan" },
         { title: "Kustomisasi Tema", location: "Menu 'Sistem'", desc: "Mengatur visual aplikasi, warna aksen, dan background latar belakang secara personal.", keywords: "tema, warna, background, ganti tampilan" }
     ];
+
+    // --- FUNGSI LOGIN & GUEST MODE ---
+    window.applyRoleUI = () => {
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.style.display = isAdmin ? '' : 'none';
+        });
+        document.querySelectorAll('.guest-only').forEach(el => {
+            el.style.display = isAdmin ? 'none' : '';
+        });
+        const storeCol = document.getElementById('store-col');
+        if (storeCol) {
+            storeCol.style.gridColumn = isAdmin ? 'span 1' : 'span 2';
+        }
+        window.render();
+    };
+
+    window.lockApp = () => {
+        isScreenLocked = true;
+        isAdmin = false;
+        safeStorage.setItem('isScreenLocked', 'true');
+        safeStorage.setItem('isAdmin', 'false');
+        
+        const lockOverlay = document.getElementById('lock-screen-overlay');
+        if (lockOverlay) lockOverlay.style.display = 'flex';
+        
+        const passEl = document.getElementById('admin-pass');
+        if (passEl) passEl.value = '';
+        const errEl = document.getElementById('login-error-msg');
+        if (errEl) errEl.style.display = 'none';
+        
+        window.applyRoleUI();
+        window.showPage('scan-resi');
+    };
+
+    window.enterGuestMode = () => {
+        isAdmin = false;
+        isScreenLocked = false;
+        safeStorage.setItem('isAdmin', 'false');
+        safeStorage.setItem('isScreenLocked', 'false');
+        const lockOverlay = document.getElementById('lock-screen-overlay');
+        if (lockOverlay) lockOverlay.style.display = 'none';
+        const navLock = document.getElementById('nav-lock');
+        if (navLock) navLock.classList.remove('active');
+        window.applyRoleUI();
+    };
+
+    window.verifyAdmin = () => {
+        const passEl = document.getElementById('admin-pass');
+        const p = passEl ? passEl.value.trim() : '';
+        if (p === 'admin123') {
+            isAdmin = true;
+            isScreenLocked = false;
+            safeStorage.setItem('isAdmin', 'true');
+            safeStorage.setItem('isScreenLocked', 'false');
+            const lockOverlay = document.getElementById('lock-screen-overlay');
+            if (lockOverlay) lockOverlay.style.display = 'none';
+            const navLock = document.getElementById('nav-lock');
+            if (navLock) navLock.classList.remove('active');
+            if (passEl) passEl.value = '';
+            window.applyRoleUI();
+            window.pastikanFokus();
+        } else {
+            const errEl = document.getElementById('login-error-msg');
+            if (errEl) errEl.style.display = 'block';
+            const box = document.getElementById('login-box');
+            if (box) {
+                box.classList.add('shake-animation');
+                setTimeout(() => box.classList.remove('shake-animation'), 400);
+            }
+            if (passEl) {
+                passEl.value = '';
+                passEl.focus();
+            }
+        }
+    };
+
+    const saveSettingsToSupabase = async () => {
+        safeStorage.setItem('settings', JSON.stringify(storeInfo));
+        if (!supabaseClient) return;
+        try {
+            await supabaseClient.from('settings').upsert({ id: 'main', config: storeInfo });
+        } catch (e) {
+            console.warn("Gagal simpan settings ke Supabase:", e);
+        }
+    };
 
     window.updateStoreOptionsList = () => {
         const allStores = [...new Set([...defaultStoreOptions, ...customStores])];
@@ -923,7 +969,6 @@
         const select = document.getElementById('select-delete-store');
         const storeToDel = select.value;
         if (!storeToDel) return window.showAlert("Pilih toko yang ingin dihapus terlebih dahulu!");
-        
         document.getElementById('del-store-name-label').innerText = storeToDel;
         document.getElementById('del-store-pass').value = '';
         document.getElementById('modal-delete-store-overlay').style.display = 'flex';
@@ -932,31 +977,19 @@
     window.eksekusiHapusToko = async () => {
         const pass = document.getElementById('del-store-pass').value.trim();
         const storeToDel = document.getElementById('del-store-name-label').innerText;
-        
         if (pass !== 'admin123') {
             window.showAlert("Password admin salah! Penghapusan dibatalkan.");
             return;
         }
-
         if (customStores.includes(storeToDel)) {
             customStores = customStores.filter(s => s !== storeToDel);
         } else if (defaultStoreOptions.includes(storeToDel)) {
             if (!deletedStores.includes(storeToDel)) deletedStores.push(storeToDel);
         }
-
         storeInfo.customStores = customStores;
         storeInfo.deletedStores = deletedStores;
         window.updateStoreOptionsList();
-
-        if (auth.currentUser && db) {
-            try {
-                await setDoc(getSettingsDoc(), { customStores: customStores, deletedStores: deletedStores }, { merge: true });
-            } catch (e) {
-                console.warn("Gagal sinkron hapus toko ke cloud:", e);
-            }
-        }
-        
-        localStorage.setItem('settings', JSON.stringify(storeInfo));
+        await saveSettingsToSupabase();
         document.getElementById('modal-delete-store-overlay').style.display = 'none';
         window.showAlert(`Toko "${storeToDel}" berhasil dihapus secara permanen!`);
     };
@@ -964,23 +997,12 @@
     window.tambahTokoBaru = async () => {
         const inputEl = document.getElementById('input-new-store');
         const newStore = inputEl.value.trim().toUpperCase();
-        
         if (!newStore) return window.showAlert("Nama toko tidak boleh kosong!");
         if (storeOptionsList.includes(newStore)) return window.showAlert("Toko tersebut sudah ada di dalam daftar!");
-
         customStores.push(newStore);
         storeInfo.customStores = customStores;
         window.updateStoreOptionsList();
-
-        if (auth.currentUser && db) {
-            try {
-                await setDoc(getSettingsDoc(), { customStores: customStores }, { merge: true });
-            } catch (e) {
-                console.warn("Gagal sinkron toko ke cloud:", e);
-            }
-        }
-        
-        localStorage.setItem('settings', JSON.stringify(storeInfo));
+        await saveSettingsToSupabase();
         inputEl.value = '';
         window.showAlert(`Toko "${newStore}" berhasil ditambahkan dan siap digunakan!`);
     };
@@ -1001,16 +1023,13 @@
                 } else {
                     item.innerText = store;
                 }
-                
                 item.addEventListener('click', function(e) {
                     e.stopPropagation();
                     storeSelect.value = store;
-                    localStorage.setItem('lastSelectedStore', store);
+                    safeStorage.setItem('lastSelectedStore', store);
                     listContainer.style.display = 'none';
                     window.render();
-                    if (isAdmin) {
-                        setTimeout(() => { if(scanInput) scanInput.focus(); }, 50);
-                    }
+                    if (isAdmin) setTimeout(() => { if(scanInput) scanInput.focus(); }, 50);
                 });
                 listContainer.appendChild(item);
             }
@@ -1020,12 +1039,12 @@
 
     if(storeSelect) {
         storeSelect.addEventListener('input', function() { 
-            localStorage.setItem('lastSelectedStore', this.value);
+            safeStorage.setItem('lastSelectedStore', this.value);
             renderStoreDropdown(this.value.trim()); 
         });
         storeSelect.addEventListener('click', function(e) { e.stopPropagation(); renderStoreDropdown(''); });
         storeSelect.addEventListener('change', function() {
-            localStorage.setItem('lastSelectedStore', this.value);
+            safeStorage.setItem('lastSelectedStore', this.value);
             window.render();
         });
     }
@@ -1036,9 +1055,6 @@
             if (listContainer && !listContainer.contains(e.target)) listContainer.style.display = 'none';
         }
     });
-
-    const getSettingsDoc = () => doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
-    const getGudangDataCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'gudangData');
 
     window.openScanner = () => startScanner((val) => { scanInput.value = val; window.tambahResi(); }, true);
 
@@ -1059,7 +1075,6 @@
             overlayTitle.innerText = "📷 Pemindai Kamera";
             overlayTitle.style.color = "var(--accent-blue)";
         }
-        
         executeScannerStart();
     };
 
@@ -1125,18 +1140,13 @@
     window.switchCamera = async () => {
         if (!html5QrCode) return;
         try {
-            if (html5QrCode.getState() === 2) { 
-                await html5QrCode.stop();
-            }
+            if (html5QrCode.getState() === 2) await html5QrCode.stop();
             html5QrCode.clear();
-        } catch(e) { console.warn("Stop scanner error:", e); }
-        
+        } catch(e) {}
         currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
-        
         isFlashlightOn = false;
         const btnFlash = document.getElementById('btn-flashlight');
         if (btnFlash) btnFlash.style.background = 'rgba(255,255,255,0.1)';
-        
         setTimeout(() => executeScannerStart(), 300);
     };
 
@@ -1144,14 +1154,11 @@
         if (!html5QrCode) return;
         try {
             isFlashlightOn = !isFlashlightOn;
-            await html5QrCode.applyVideoConstraints({
-                advanced: [{ torch: isFlashlightOn }]
-            });
+            await html5QrCode.applyVideoConstraints({ advanced: [{ torch: isFlashlightOn }] });
             const btn = document.getElementById('btn-flashlight');
             if (btn) btn.style.background = isFlashlightOn ? 'var(--ai-gradient)' : 'rgba(255,255,255,0.1)';
         } catch (error) {
             isFlashlightOn = !isFlashlightOn;
-            console.warn("Senter tidak didukung:", error);
             window.showAlert("Senter tidak didukung perangkat.");
         }
     };
@@ -1166,76 +1173,127 @@
         setTimeout(window.pastikanFokus, 150);
     };
 
-    const initAuthAndSync = async () => {
+    // --- SINKRONISASI REAL-TIME SUPABASE ---
+    const fetchAllFromSupabase = async () => {
+        if (!supabaseClient) return;
+        const { data: rows, error: errData } = await supabaseClient
+            .from('gudang_data')
+            .select('*')
+            .order('timestamp', { ascending: false });
+
+        if (errData) throw errData;
+
+        if (rows) {
+            data = rows.map(r => ({ ...r, timestamp: Number(r.timestamp) || 0 }));
+            safeStorage.setItem('gudangData', JSON.stringify(data));
+            window.render();
+        }
+
+        const { data: setRow, error: errSet } = await supabaseClient
+            .from('settings')
+            .select('config')
+            .eq('id', 'main')
+            .maybeSingle();
+
+        if (errSet) throw errSet;
+        if (setRow && setRow.config) applyRemoteSettings(setRow.config);
+    };
+
+    const applyRemoteSettings = (s) => {
+        storeInfo = { ...storeInfo, ...s };
+        if (s.customStores) customStores = s.customStores;
+        if (s.deletedStores) deletedStores = s.deletedStores;
+        if (s.cancelledResi) {
+            cancelledResi = s.cancelledResi;
+            if(typeof window.renderCancelResi === 'function') window.renderCancelResi();
+        }
+        safeStorage.setItem('settings', JSON.stringify(storeInfo));
+        window.updateHeaderDisplay();
+        window.updateStoreOptionsList();
+        if (s.theme) {
+            window.updateThemeUI(s.theme);
+            window.applyThemeStyle(s.theme, s.customColor, false, s.customBgBase64);
+        }
+    };
+
+    const initSupabaseSync = async () => {
         const authStatusEl = document.getElementById('auth-status');
         const syncStatusEl = document.getElementById('sync-status');
 
-        if (window.location.protocol === 'file:') {
-            const errorMsg = "ERROR: Dijalankan via file:// (Buka dengan Live Server / Hosting HTTPS)";
-            console.error(errorMsg);
+        if (!supabaseClient) {
             if (authStatusEl) {
-                authStatusEl.innerText = "LOKAL ONLY (BUTUH HTTPS)";
+                authStatusEl.innerText = "OFFLINE (SDK GAGAL DIMUAT)";
                 authStatusEl.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)";
             }
-            if (syncStatusEl) {
-                syncStatusEl.innerText = "TIDAK AKTIF (Hanya disimpan di HP ini)";
-                syncStatusEl.style.color = "#ef4444";
-            }
-            handleOfflineFallback();
-            return;
-        }
-
-        if (!auth) {
-            handleOfflineFallback();
             return;
         }
 
         try {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-                await signInAnonymously(auth);
-            }
-            
-            onAuthStateChanged(auth, (u) => {
-                user = u;
-                if (user) {
-                    if (authStatusEl) {
-                        authStatusEl.innerText = "SHARED SYNC AKTIF";
-                        authStatusEl.style.background = "var(--success-gradient)";
-                    }
-                    if (syncStatusEl) {
-                        syncStatusEl.innerText = "TERHUBUNG (Bisa Share PC & HP)";
-                        syncStatusEl.style.color = "#10b981";
-                    }
-                    setupListeners();
-                } else {
-                    handleOfflineFallback();
-                }
-            });
-        } catch (error) { 
-            console.error("Auth Error:", error);
+            await fetchAllFromSupabase();
+
             if (authStatusEl) {
-                authStatusEl.innerText = "Gagal Connect Cloud: " + error.code;
+                authStatusEl.innerText = "SUPABASE REALTIME AKTIF";
+                authStatusEl.style.background = "var(--success-gradient)";
+            }
+            if (syncStatusEl) {
+                syncStatusEl.innerText = "TERHUBUNG KE SUPABASE (Bebas Limit)";
+                syncStatusEl.style.color = "#10b981";
+            }
+
+            try {
+                supabaseClient
+                    .channel('gudang-realtime-channel')
+                    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gudang_data' }, (payload) => {
+                        const newRow = { ...payload.new, timestamp: Number(payload.new.timestamp) || 0 };
+                        if (!data.find(i => i.id === newRow.id)) {
+                            data.unshift(newRow);
+                            data.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                            safeStorage.setItem('gudangData', JSON.stringify(data));
+                            window.render();
+                        }
+                    })
+                    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'gudang_data' }, (payload) => {
+                        if (payload.old && payload.old.id) {
+                            data = data.filter(i => i.id !== payload.old.id);
+                            safeStorage.setItem('gudangData', JSON.stringify(data));
+                            window.render();
+                        } else {
+                            fetchAllFromSupabase();
+                        }
+                    })
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, (payload) => {
+                        if (payload.new && payload.new.config) applyRemoteSettings(payload.new.config);
+                    })
+                    .subscribe();
+            } catch (wsErr) {
+                console.warn("Realtime WebSocket dibatasi lingkungan preview, beralih ke auto-sync berkala:", wsErr.message);
+                setInterval(() => {
+                    fetchAllFromSupabase().catch(() => {});
+                }, 5000);
+            }
+
+        } catch (err) {
+            console.error("Supabase Sync Error:", err);
+            const errText = err.message || "Gagal terhubung ke server";
+            if (authStatusEl) {
+                authStatusEl.innerText = "ERROR: " + errText;
                 authStatusEl.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)";
             }
             if (syncStatusEl) {
-                syncStatusEl.innerText = "ERROR KONEKSI: " + error.message;
+                syncStatusEl.innerText = "GAGAL KONEK: " + errText;
                 syncStatusEl.style.color = "#ef4444";
             }
-            handleOfflineFallback();
         }
     };
 
-    const handleOfflineFallback = () => {
-        const localData = localStorage.getItem('gudangData'); if (localData) data = JSON.parse(localData);
-        const localSettings = localStorage.getItem('settings'); if (localSettings) {
+    const loadLocalCache = () => {
+        const localData = safeStorage.getItem('gudangData'); if (localData) data = JSON.parse(localData);
+        const localSettings = safeStorage.getItem('settings'); if (localSettings) {
             storeInfo = JSON.parse(localSettings);
             if (storeInfo.customStores) customStores = storeInfo.customStores;
             if (storeInfo.deletedStores) deletedStores = storeInfo.deletedStores;
             if (storeInfo.cancelledResi) cancelledResi = storeInfo.cancelledResi;
         }
-        
         window.updateStoreOptionsList();
         window.updateHeaderDisplay(); 
         if(storeInfo.theme) { window.updateThemeUI(storeInfo.theme); window.applyThemeStyle(storeInfo.theme, storeInfo.customColor, false, storeInfo.customBgBase64); }
@@ -1243,51 +1301,19 @@
         if(typeof window.renderCancelResi === 'function') window.renderCancelResi();
     };
 
-    const setupListeners = () => {
-        if (!auth.currentUser || !db) return;
-
-        onSnapshot(getSettingsDoc(), (snapshot) => {
-            if (snapshot.exists()) { 
-                const s = snapshot.data(); storeInfo = { ...storeInfo, ...s };
-                if (s.customStores) {
-                    customStores = s.customStores;
-                }
-                if (s.deletedStores) {
-                    deletedStores = s.deletedStores;
-                }
-                if (s.cancelledResi) {
-                    cancelledResi = s.cancelledResi;
-                    if(typeof window.renderCancelResi === 'function') window.renderCancelResi();
-                }
-                localStorage.setItem('settings', JSON.stringify(storeInfo));
-                window.updateHeaderDisplay(); 
-                window.updateStoreOptionsList();
-                if (s.theme) { window.updateThemeUI(s.theme); window.applyThemeStyle(s.theme, s.customColor, false, s.customBgBase64); }
-            } else window.updateHeaderDisplay();
-        }, (err) => console.warn("Snap Settings Fail:", err));
-
-        onSnapshot(getGudangDataCol(), (snapshot) => {
-            data = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-            data.forEach(item => { if (item.timestamp && typeof item.timestamp === 'object') item.timestamp = item.timestamp.seconds * 1000; });
-            data.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-            localStorage.setItem('gudangData', JSON.stringify(data));
-            window.render();
-        }, (err) => { console.warn("Snap Data Fail:", err); window.render(); });
-    };
-
-    // --- NOTIFIKASI SUARA (WEB AUDIO API) ---
+    // --- NOTIFIKASI SUARA (JEMBATAN NATIVE KOTLIN + FALLBACK WEB AUDIO) ---
     const playSuccessBeep = () => {
         if (window.AndroidNative) { window.AndroidNative.beepSuccess(); return; }
         try {
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc1 = ctx.createOscillator();
-            const gain1 = ctx.createGain();
-            osc1.type = 'sine';
-            osc1.frequency.setValueAtTime(587.33, ctx.currentTime); 
-            gain1.gain.setValueAtTime(0.12, ctx.currentTime);
-            gain1.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-            osc1.connect(gain1); gain1.connect(ctx.destination);
-            osc1.start(); osc1.stop(ctx.currentTime + 0.1);
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime); 
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.15);
         } catch (e) {}
     };
 
@@ -1317,10 +1343,7 @@
         u.lang = 'id-ID'; 
         window.speechSynthesis.speak(u); 
     };
-
-    const voice = (t) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; window.speechSynthesis.speak(u); };
     
-    // Klasifikasi Otomatis Ekspedisi dari String No Resi (Ditambahkan awalan JY untuk J&T baru)
     const getKurir = (r) => { 
         r = r.toUpperCase(); 
         if (r.startsWith('CM')) return 'JNE'; 
@@ -1357,115 +1380,26 @@
         document.getElementById('user-guide-overlay').style.display = 'flex'; 
         window.renderUserGuide(''); 
     };
-    
-    window.closeUserGuide = () => { 
-        document.getElementById('user-guide-overlay').style.display = 'none'; 
-    };
-
-    window.filterUserGuide = () => {
-        const query = document.getElementById('search-guide').value.toLowerCase();
-        window.renderUserGuide(query);
-    };
+    window.closeUserGuide = () => { document.getElementById('user-guide-overlay').style.display = 'none'; };
+    window.filterUserGuide = () => { window.renderUserGuide(document.getElementById('search-guide').value.toLowerCase()); };
 
     window.renderUserGuide = (filter) => {
         const container = document.getElementById('guide-list');
         let html = '';
-        let hasResult = false;
-        
         userGuideData.forEach(item => {
-            const titleLower = item.title.toLowerCase();
-            const descLower = item.desc.toLowerCase();
-            const keyLower = item.keywords.toLowerCase();
-            const locLower = item.location.toLowerCase();
-            
-            if (!filter || titleLower.includes(filter) || descLower.includes(filter) || keyLower.includes(filter) || locLower.includes(filter)) {
-                hasResult = true;
-                html += `
-                    <div style="margin-bottom: 15px; border-left: 3px solid #10b981; padding-left: 15px; background: rgba(255,255,255,0.02); padding-top: 10px; padding-bottom: 10px; border-radius: 0 8px 8px 0;">
-                        <div style="font-size: 10px; display: inline-block; background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 4px 8px; border-radius: 6px; margin-bottom: 8px; font-weight: bold; letter-spacing: 0.5px;">📍 Letak: ${item.location}</div>
-                        <div style="font-weight: 800; font-size: 14px; color: white; margin-bottom: 6px;">${item.title}</div>
-                        <div style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">${item.desc}</div>
-                    </div>
-                `;
+            if (!filter || item.title.toLowerCase().includes(filter) || item.desc.toLowerCase().includes(filter)) {
+                html += `<div style="margin-bottom: 15px; border-left: 3px solid #10b981; padding-left: 15px; background: rgba(255,255,255,0.02); padding-top: 10px; padding-bottom: 10px; border-radius: 0 8px 8px 0;">
+                    <div style="font-size: 10px; display: inline-block; background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 4px 8px; border-radius: 6px; margin-bottom: 8px; font-weight: bold;">📍 Letak: ${item.location}</div>
+                    <div style="font-weight: 800; font-size: 14px; color: white; margin-bottom: 6px;">${item.title}</div>
+                    <div style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">${item.desc}</div>
+                </div>`;
             }
         });
-
-        if (!hasResult) {
-            html = '<div style="text-align: center; opacity: 0.5; padding: 20px; font-size: 13px;">Panduan tidak ditemukan.</div>';
-        }
-        container.innerHTML = html;
+        container.innerHTML = html || '<div style="text-align: center; opacity: 0.5; padding: 20px;">Panduan tidak ditemukan.</div>';
     };
 
     window.showChangelog = () => { document.getElementById('changelog-overlay').style.display = 'flex'; };
     window.closeChangelog = () => { document.getElementById('changelog-overlay').style.display = 'none'; };
-
-    window.applyRoleUI = () => {
-        document.querySelectorAll('.admin-only').forEach(el => {
-            el.style.display = isAdmin ? '' : 'none';
-        });
-        document.querySelectorAll('.guest-only').forEach(el => {
-            el.style.display = isAdmin ? 'none' : '';
-        });
-        
-        const storeCol = document.getElementById('store-col');
-        if (storeCol) {
-            storeCol.style.gridColumn = isAdmin ? 'span 1' : 'span 2';
-        }
-        window.render();
-    };
-
-    window.lockApp = () => {
-        isScreenLocked = true;
-        isAdmin = false;
-        localStorage.setItem('isScreenLocked', 'true');
-        localStorage.setItem('isAdmin', 'false');
-        
-        const lockOverlay = document.getElementById('lock-screen-overlay');
-        if (lockOverlay) {
-            lockOverlay.style.display = 'flex';
-            lockOverlay.style.animation = 'fadeIn 0.3s ease forwards';
-        }
-        
-        document.getElementById('admin-pass').value = '';
-        document.getElementById('login-error-msg').style.display = 'none';
-        
-        window.applyRoleUI();
-        window.showPage('scan-resi');
-        setTimeout(() => { document.getElementById('admin-pass').focus(); }, 150);
-    };
-
-    window.enterGuestMode = () => {
-        isAdmin = false;
-        isScreenLocked = false;
-        localStorage.setItem('isAdmin', 'false');
-        localStorage.setItem('isScreenLocked', 'false');
-        document.getElementById('lock-screen-overlay').style.display = 'none';
-        document.getElementById('nav-lock').classList.remove('active');
-        window.applyRoleUI();
-        window.pastikanFokus();
-    };
-
-    window.verifyAdmin = () => {
-        const p = document.getElementById('admin-pass').value.trim();
-        if(p === 'admin123') {
-            isAdmin = true;
-            isScreenLocked = false;
-            localStorage.setItem('isAdmin', 'true');
-            localStorage.setItem('isScreenLocked', 'false');
-            document.getElementById('lock-screen-overlay').style.display = 'none';
-            document.getElementById('nav-lock').classList.remove('active');
-            document.getElementById('admin-pass').value = '';
-            window.applyRoleUI();
-            window.pastikanFokus();
-        } else {
-            document.getElementById('login-error-msg').style.display = 'block';
-            const box = document.getElementById('login-box');
-            box.classList.add('shake-animation');
-            setTimeout(() => box.classList.remove('shake-animation'), 400);
-            document.getElementById('admin-pass').value = '';
-            document.getElementById('admin-pass').focus({ preventScroll: true });
-        }
-    };
 
     window.showRiwayat = () => {
         const riwayatMap = {};
@@ -1499,19 +1433,14 @@
     window.exportRiwayatTanggal = (dateStr) => {
         const items = data.filter(i => new Date(i.timestamp).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) === dateStr);
         if (!items.length) return window.showAlert("Tidak ada data untuk tanggal ini.");
-        
         let csv = 'No;Tanggal;Jam;Resi;Kurir;Toko';
         items.forEach((i, idx) => {
             const tgl = new Date(i.timestamp).toLocaleDateString('id-ID');
             csv += `\n${idx+1};${tgl};${i.jam};${i.resi};${i.kurir};${i.toko}`;
         });
-        
         const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); 
-        a.href = url; 
-        a.download = `Riwayat_Scan_${dateStr.replace(/\s+/g, '_')}.csv`; 
-        a.click();
+        const a = document.createElement('a'); a.href = url; a.download = `Riwayat_Scan_${dateStr.replace(/\s+/g, '_')}.csv`; a.click();
     };
 
     window.tutupLihatRiwayat = () => { document.getElementById('riwayat-detail-overlay').style.display = 'none'; document.getElementById('riwayat-overlay').style.display = 'flex'; };
@@ -1520,33 +1449,21 @@
         const startOfDay = new Date().setHours(0,0,0,0);
         const td = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
         if (!td.length) return window.showAlert('Belum ada data resi yang masuk hari ini.');
-        
         const storesToday = [...new Set(td.map(i => i.toko))].sort();
-        
         const select = document.getElementById('select-csv-toko');
         select.innerHTML = '';
         storesToday.forEach(toko => {
-            const opt = document.createElement('option');
-            opt.value = toko;
-            opt.innerText = toko;
-            select.appendChild(opt);
+            const opt = document.createElement('option'); opt.value = toko; opt.innerText = toko; select.appendChild(opt);
         });
-        
         document.getElementById('csv-toko-overlay').style.display = 'flex';
     };
 
     window.eksekusiDownloadCSVToko = () => {
         const selectedStore = document.getElementById('select-csv-toko').value;
         if(!selectedStore) return;
-        
         const startOfDay = new Date().setHours(0,0,0,0);
         const filtered = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay && i.toko === selectedStore);
-        
-        if(!filtered.length) {
-            window.showAlert('Data kosong untuk toko ini.');
-            return;
-        }
-        
+        if(!filtered.length) return window.showAlert('Data kosong untuk toko ini.');
         const now = new Date();
         let csv = 'No;Tanggal;Jam;Resi;Kurir;Toko';
         filtered.forEach((i, idx) => {
@@ -1555,19 +1472,14 @@
         });
         const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); 
-        a.href = url; 
-        a.download = `Toko_${selectedStore.replace(/\s+/g, '_')}_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; 
-        a.click();
-        
+        const a = document.createElement('a'); a.href = url; a.download = `Toko_${selectedStore.replace(/\s+/g, '_')}_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; a.click();
         document.getElementById('csv-toko-overlay').style.display = 'none';
     };
 
     window.simpanDataHariIni = () => {
         const td = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= new Date().setHours(0,0,0,0));
         if (!td.length) return window.showAlert('Belum ada data resi hari ini untuk disimpan.');
-        
-        document.getElementById('simpan-data-msg').innerText = `Terdapat ${td.length} resi hari ini. Sistem Cloud Firebase sudah otomatis menyimpan data Anda secara real-time. Pilih tindakan selanjutnya:`;
+        document.getElementById('simpan-data-msg').innerText = `Terdapat ${td.length} resi hari ini. Server Supabase sudah otomatis menyimpan data Anda secara real-time. Pilih tindakan selanjutnya:`;
         document.getElementById('simpan-data-overlay').style.display = 'flex';
     };
 
@@ -1581,18 +1493,13 @@
         });
         const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; 
-        a.download = `rekap_semua_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; 
-        a.click();
-        
+        const a = document.createElement('a'); a.href = url; a.download = `rekap_semua_${now.toLocaleDateString('id-ID').replace(/\//g, '-')}.csv`; a.click();
         window.tutupSimpanData(true);
     };
 
     window.tutupSimpanData = (showNotif = false) => {
         document.getElementById('simpan-data-overlay').style.display = 'none';
-        if(showNotif) {
-            window.showAlert("Penyimpanan selesai! Data Anda sudah aman di riwayat Cloud.");
-        }
+        if(showNotif) window.showAlert("Penyimpanan selesai! Data Anda sudah aman di server Supabase.");
     };
 
     window.updateHeaderDisplay = () => {
@@ -1600,7 +1507,6 @@
         const storeAddrEl = document.getElementById('display-store-address');
         if (storeNameEl) storeNameEl.innerText = storeInfo.name;
         if (storeAddrEl) storeAddrEl.innerText = storeInfo.address;
-        
         const inputStoreName = document.getElementById('input-store-name');
         const inputStoreAddress = document.getElementById('input-store-address');
         if(inputStoreName) inputStoreName.value = storeInfo.name;
@@ -1612,7 +1518,7 @@
         const a = document.getElementById('input-store-address').value.trim();
         if (!n || !a) return window.showAlert("Isi semua data!");
         storeInfo.name = n; storeInfo.address = a;
-        if (auth.currentUser && db) await setDoc(getSettingsDoc(), { name: n, address: a }, { merge: true });
+        await saveSettingsToSupabase();
         window.showAlert("Tersimpan!"); window.updateHeaderDisplay();
     };
 
@@ -1627,9 +1533,7 @@
                 root.style.setProperty('--primary-gradient', `linear-gradient(135deg, ${customColor} 0%, #000 150%)`);
                 root.style.setProperty('--accent-blue', customColor);
             }
-            if (customBgBase64) {
-                root.style.setProperty('--bg-image', `url(${customBgBase64})`);
-            }
+            if (customBgBase64) root.style.setProperty('--bg-image', `url(${customBgBase64})`);
         } else {
             root.setAttribute('data-theme', 'default');
             root.style.setProperty('--bg-image', themeBackgrounds['default']);
@@ -1638,74 +1542,33 @@
 
     window.updateThemeUI = (theme) => {
         document.querySelectorAll('.theme-btn').forEach(btn => {
-            if(btn.getAttribute('data-theme-btn') === theme) {
-                btn.style.boxShadow = '0 0 0 3px rgba(255,255,255,0.8)';
-            } else {
-                btn.style.boxShadow = 'none';
-            }
+            btn.style.boxShadow = btn.getAttribute('data-theme-btn') === theme ? '0 0 0 3px rgba(255,255,255,0.8)' : 'none';
         });
         const colorPicker = document.getElementById('custom-color-picker');
         if(colorPicker && storeInfo.customColor) colorPicker.value = storeInfo.customColor;
     };
 
     window.gantiTema = async (themeName) => {
-        if (isAdmin) {
-            storeInfo.theme = themeName;
-            storeInfo.customColor = null;
-            storeInfo.customBgBase64 = null;
-        }
-        
+        if (isAdmin) { storeInfo.theme = themeName; storeInfo.customColor = null; storeInfo.customBgBase64 = null; }
         window.applyThemeStyle(themeName);
         window.updateThemeUI(themeName);
-        
-        if (isAdmin) {
-            if (auth && auth.currentUser && db) {
-                await setDoc(getSettingsDoc(), { theme: themeName, customColor: null, customBgBase64: null }, { merge: true });
-            }
-            localStorage.setItem('settings', JSON.stringify(storeInfo));
-            window.showAlert(`Tema diubah menjadi: ${themeName}`);
-        } else {
-            window.showAlert(`Tema sementara diubah menjadi: ${themeName} (Mode Guest)`);
-        }
+        if (isAdmin) { await saveSettingsToSupabase(); window.showAlert(`Tema diubah menjadi: ${themeName}`); }
+        else window.showAlert(`Tema sementara diubah menjadi: ${themeName} (Mode Guest)`);
     };
 
     window.terapkanTemaKustom = async () => {
         const color = document.getElementById('custom-color-picker').value;
         const fileInput = document.getElementById('custom-bg-upload');
         let base64 = isAdmin ? (storeInfo.customBgBase64 || null) : null;
-
         if (fileInput.files && fileInput.files[0]) {
-            const file = fileInput.files[0];
-            try {
-                const reader = new FileReader();
-                base64 = await new Promise((resolve, reject) => {
-                    reader.onload = (ev) => resolve(ev.target.result);
-                    reader.onerror = (err) => reject(err);
-                    reader.readAsDataURL(file);
-                });
-            } catch (err) {
-                return window.showAlert("Gagal memproses gambar background: " + err.message);
-            }
+            const reader = new FileReader();
+            base64 = await new Promise((resolve) => { reader.onload = (ev) => resolve(ev.target.result); reader.readAsDataURL(fileInput.files[0]); });
         }
-
-        if (isAdmin) {
-            storeInfo.theme = 'custom';
-            storeInfo.customColor = color;
-            storeInfo.customBgBase64 = base64;
-        }
-        
+        if (isAdmin) { storeInfo.theme = 'custom'; storeInfo.customColor = color; storeInfo.customBgBase64 = base64; }
         window.applyThemeStyle('custom', color, true, base64);
         window.updateThemeUI('custom');
-
-        if (isAdmin) {
-            if (auth && auth.currentUser && db) {
-                await setDoc(getSettingsDoc(), { theme: 'custom', customColor: color, customBgBase64: base64 }, { merge: true });
-            }
-            localStorage.setItem('settings', JSON.stringify(storeInfo));
-            window.showAlert("Tema kustom berhasil diterapkan!");
-        } else {
-            window.showAlert("Tema kustom sementara diterapkan! (Mode Guest)");
-        }
+        if (isAdmin) { await saveSettingsToSupabase(); window.showAlert("Tema kustom berhasil diterapkan!"); }
+        else window.showAlert("Tema kustom sementara diterapkan! (Mode Guest)");
     };
     
     window.resetTema = () => window.gantiTema('default');
@@ -1722,69 +1585,39 @@
     };
 
     window.pastikanFokus = () => {
-        const modal = document.getElementById('modal-overlay');
-        const camera = document.getElementById('camera-overlay');
-        const csvModal = document.getElementById('csv-toko-overlay');
-        const simpanModal = document.getElementById('simpan-data-overlay');
-        const deleteModal = document.getElementById('modal-delete-store-overlay');
-        const guideModal = document.getElementById('user-guide-overlay');
-        
-        if ((modal && modal.style.display === 'flex') || 
-            (camera && camera.style.display === 'flex') ||
-            (csvModal && csvModal.style.display === 'flex') ||
-            (simpanModal && simpanModal.style.display === 'flex') ||
-            (deleteModal && deleteModal.style.display === 'flex') ||
-            (guideModal && guideModal.style.display === 'flex')) return;
-            
         if (isScreenLocked) return;
-        
         const active = document.activeElement;
         if (activePage === 'scan-resi') { 
-            // Jangan paksa fokus kembali ke kolom scan jika user sedang berinteraksi pada elemen form lain
-            if (isAdmin && active && 
-                active.id !== 'search' && 
-                active.id !== 'store' && 
-                active.id !== 'input-cancel-resi' && 
-                active.tagName !== 'BUTTON' && 
-                active.tagName !== 'SELECT' && 
-                active.tagName !== 'OPTION') { 
-                scanInput.focus({ preventScroll: true }); 
+            if (isAdmin && active && active.id !== 'search' && active.id !== 'store' && active.id !== 'input-cancel-resi' && active.tagName !== 'BUTTON' && active.tagName !== 'SELECT') { 
+                if (scanInput) scanInput.focus({ preventScroll: true }); 
             }
         }
     };
 
     window.render = () => {
-        const q = (searchInput.value || '').toLowerCase();
+        const q = (searchInput ? searchInput.value : '').toLowerCase();
         const filterToko = document.getElementById('filter-toko-checkbox').checked;
-        const selectedStore = storeSelect.value;
+        const selectedStore = storeSelect ? storeSelect.value : '';
         const startOfDay = new Date().setHours(0,0,0,0);
         let filtered = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay && i.resi.toLowerCase().includes(q));
         if (filterToko) filtered = filtered.filter(i => i.toko === selectedStore);
         
         const thead = document.querySelector('#page-scan-resi table thead tr');
-        if (thead) {
-            thead.innerHTML = `<th>No</th><th>Jam</th><th>Resi</th><th>Toko</th><th>Kurir</th>${isAdmin ? '<th class="admin-only">Aksi</th>' : ''}`;
-        }
+        if (thead) thead.innerHTML = `<th>No</th><th>Jam</th><th>Resi</th><th>Toko</th><th>Kurir</th>${isAdmin ? '<th class="admin-only">Aksi</th>' : ''}`;
 
         let h = filtered.length === 0 ? `<tr><td colspan="${isAdmin ? 6 : 5}" style="text-align:center; opacity:0.5;">Kosong</td></tr>` : '';
         filtered.forEach((i, idx) => {
             h += `<tr><td>${idx+1}</td><td>${i.jam}</td><td>${i.resi}</td><td>${i.toko}</td><td>${i.kurir}</td>`;
-            if (isAdmin) {
-                h += `<td class="admin-only"><button onclick="window.konfirmasiHapusItem('${i.id}')" style="background:#ef4444; padding:5px 10px; width:auto; border-radius:8px; font-size:10px;">Hapus</button></td>`;
-            }
+            if (isAdmin) h += `<td class="admin-only"><button onclick="window.konfirmasiHapusItem('${i.id}')" style="background:#ef4444; padding:5px 10px; width:auto; border-radius:8px; font-size:10px;">Hapus</button></td>`;
             h += `</tr>`;
         });
         const tbody = document.getElementById('tbody');
         if (tbody) tbody.innerHTML = h;
         
         const todayData = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
-        
-        // --- Filter Leaderboard ---
         const lbFilter = document.getElementById('leaderboard-filter');
         const lbFilterValue = lbFilter ? lbFilter.value : 'ALL';
-        
-        const stat = {}; 
-        let filteredLbDataCount = 0;
+        const stat = {}; let filteredLbDataCount = 0;
 
         todayData.forEach(i => {
             const tokoUpper = (i.toko || '').toUpperCase();
@@ -1796,158 +1629,84 @@
 
         const srt = Object.entries(stat).sort((a, b) => b[1] - a[1]);
         let rnk = '';
-        
         srt.slice(0, 10).forEach((s, idx) => rnk += `${idx+1}. ${s[0]} <b>(${s[1]})</b><br>`);
         if (srt.length === 0) rnk += '<span style="opacity:0.5; font-style:italic;">Belum ada data untuk platform ini.</span><br>';
         
         const summary = document.getElementById('summary');
         if (summary) {
             let totalStr = `📦 Total Keseluruhan: <b style="color:var(--accent-blue);">${todayData.length}</b>`;
-            if (lbFilterValue !== 'ALL') {
-                totalStr = `📦 Total ${lbFilterValue}: <b style="color:var(--accent-blue);">${filteredLbDataCount}</b> <span style="opacity:0.6; font-size:11px;">(dari total: ${todayData.length})</span>`;
-            }
+            if (lbFilterValue !== 'ALL') totalStr = `📦 Total ${lbFilterValue}: <b style="color:var(--accent-blue);">${filteredLbDataCount}</b> <span style="opacity:0.6; font-size:11px;">(dari total: ${todayData.length})</span>`;
             summary.innerHTML = `${rnk}<div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); font-size: 13px;">${totalStr}</div>`;
         }
     };
 
-    window.tambahResi = async () => {
-        let v = scanInput.value.trim(); 
-        v = v.replace(/\s+/g, '');
+    window.tambahResi = () => {
+        if (!scanInput) return;
+        let v = scanInput.value.trim().replace(/\s+/g, '');
         if (!v) return;
 
-        // Validasi Resi Cancel (Blacklist)
         if (cancelledResi.includes(v.toUpperCase())) {
             const kurirCancel = getKurir(v.toUpperCase());
-            playErrorBeep(); 
-            voice('RESI CANCEL JANGAN DIKIRIM');
+            playErrorBeep(); voice('RESI CANCEL JANGAN DIKIRIM');
             scanInput.value = '';
-            
             window.showAlert(`🚨 PERINGATAN KERAS! 🚨\n\nResi ${kurirCancel} (${v}) terdaftar sebagai pesanan CANCEL / DIBATALKAN.\n\nJANGAN DIKIRIM!`);
-            
-            const stat = document.getElementById('status');
-            if (stat) {
-                stat.innerText = "❌ RESI CANCEL TERSCAN!";
-                stat.style.color = "#ef4444";
-                setTimeout(() => { stat.innerText = "Sistem Siap"; stat.style.color = "var(--accent-blue)"; }, 4000);
-            }
             return;
         }
         
-        const kurir = getKurir(v); const toko = storeSelect.value;
-        if (kurir === 'Other') { 
-            playErrorBeep(); 
-            voice('Format salah'); 
-            scanInput.value = ''; 
-            return; 
-        }
+        const kurir = getKurir(v); 
+        const toko = storeSelect ? storeSelect.value : '';
+        if (kurir === 'Other') { playErrorBeep(); voice('Format salah'); scanInput.value = ''; return; }
 
-        // Validasi Format & Digit Karakter Ekspedisi Utama (Diperbarui untuk mendukung JY)
-        let isValidLength = true;
-        let errMsg = '';
-        if (v.startsWith('SPX') && v.length !== 17) {
-            isValidLength = false;
-            errMsg = `Resi SPX harus 17 karakter (Saat ini terbaca: ${v.length} karakter).`;
-        } else if ((v.startsWith('JX') || v.startsWith('JP') || v.startsWith('JY')) && v.length !== 12) {
-            isValidLength = false;
-            errMsg = `Resi J&T (JX/JP/JY) harus 12 karakter (Saat ini terbaca: ${v.length} karakter).`;
-        } else if (kurir === 'Lazada' && v.length < 12) {
-            isValidLength = false;
-            errMsg = `Resi Lazada terlalu pendek (Saat ini terbaca: ${v.length} karakter).`;
-        }
+        let isValidLength = true; let errMsg = '';
+        if (v.startsWith('SPX') && v.length !== 17) { isValidLength = false; errMsg = `Resi SPX harus 17 karakter (Saat ini: ${v.length}).`; }
+        else if ((v.startsWith('JX') || v.startsWith('JP') || v.startsWith('JY')) && v.length !== 12) { isValidLength = false; errMsg = `Resi J&T harus 12 karakter (Saat ini: ${v.length}).`; }
+        else if (kurir === 'Lazada' && v.length < 12) { isValidLength = false; errMsg = `Resi Lazada terlalu pendek.`; }
         
         if (!isValidLength) {
-            playErrorBeep(); 
-            voice('Karakter tidak sesuai, silakan input manual');
-            scanInput.value = '';
-            window.showAlert(`❌ Gagal Tersimpan: ${errMsg}\n\nBarcode mungkin rusak. Silakan KETIK MANUAL.`);
-            return;
+            playErrorBeep(); voice('Karakter tidak sesuai'); scanInput.value = '';
+            window.showAlert(`❌ Gagal Tersimpan: ${errMsg}`); return;
         }
 
-        // Cegah Duplikasi Resi yang Sudah Terpindai Sebelumnya
-        if (data.find(i => i.resi === v)) { 
-            playErrorBeep(); 
-            voice('Duplikat'); 
-            scanInput.value = ''; 
-            return; 
-        }
+        if (data.find(i => i.resi === v)) { playErrorBeep(); voice('Duplikat'); scanInput.value = ''; return; }
 
         const tokoUpper = toko.toUpperCase();
         let isJneShopeeWarning = false; 
         
-        // --- VALIDASI FILTER & PROTEKSI SILANG TOKO (SHOPEE vs TIKTOK vs LAZADA) ---
-        if (tokoUpper.startsWith('TIKTOK')) {
-            if (kurir === 'ShopeeXpress') {
-                playErrorBeep();
-                voice('Resi Shopee masuk Toko Tiktok');
-                scanInput.value = '';
-                window.showAlert('❌ Gagal: Resi ShopeeXpress (SPX) tidak boleh di-scan di Toko TIKTOK!');
-                return;
-            }
-            if (kurir !== 'J&T') {
-                playErrorBeep(); 
-                voice('Bukan resi J and T'); 
-                scanInput.value = ''; 
-                window.showAlert('❌ Gagal: Toko TIKTOK hanya untuk resi J&T.');
-                return; 
-            }
+        if (tokoUpper.startsWith('TIKTOK') && kurir !== 'J&T') {
+            playErrorBeep(); voice('Bukan resi J and T'); scanInput.value = '';
+            window.showAlert('❌ Gagal: Toko TIKTOK hanya untuk resi J&T.'); return; 
         } else if (tokoUpper.startsWith('SHOPEE')) {
-            if (kurir === 'J&T') {
-                playErrorBeep();
-                voice('Resi Tiktok masuk Toko Shopee');
-                scanInput.value = '';
-                window.showAlert('❌ Gagal: Resi J&T tidak boleh di-scan di Toko SHOPEE!');
-                return;
+            if (kurir === 'JNE') isJneShopeeWarning = true;
+            else if (kurir !== 'ShopeeXpress') {
+                playErrorBeep(); voice('Bukan resi Shopee atau JNE'); scanInput.value = '';
+                window.showAlert('❌ Gagal: Toko SHOPEE hanya untuk resi SPX atau JNE.'); return; 
             }
-            
-            // Aturan khusus: Diperbolehkan men-scan JNE di Toko SHOPEE namun dengan suara alarm & teks peringatan pisah resi
-            if (kurir === 'JNE') {
-                isJneShopeeWarning = true;
-            } else if (kurir !== 'ShopeeXpress') {
-                playErrorBeep(); 
-                voice('Bukan resi Shopee atau JNE'); 
-                scanInput.value = ''; 
-                window.showAlert('❌ Gagal: Toko SHOPEE hanya untuk resi SPX atau JNE.');
-                return; 
-            }
-        } else if (tokoUpper.startsWith('LAZADA')) {
-            if (kurir !== 'Lazada' && kurir !== 'JNE' && kurir !== 'J&T') {
-                playErrorBeep(); 
-                voice('Bukan resi Lazada'); 
-                scanInput.value = ''; 
-                window.showAlert('❌ Gagal: Toko LAZADA hanya untuk resi LEX, JNE, atau J&T.');
-                return; 
-            }
+        } else if (tokoUpper.startsWith('LAZADA') && kurir !== 'Lazada' && kurir !== 'JNE' && kurir !== 'J&T') {
+            playErrorBeep(); voice('Bukan resi Lazada'); scanInput.value = '';
+            window.showAlert('❌ Gagal: Toko LAZADA hanya untuk resi LEX, JNE, atau J&T.'); return; 
         }
 
         const timestamp = Date.now();
         const jam = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
         const docId = timestamp.toString() + Math.random().toString(36).substr(2, 6); 
-        const newItem = { jam, resi: v, kurir, toko, timestamp, id: docId };
-        data.unshift(newItem); localStorage.setItem('gudangData', JSON.stringify(data)); window.render();
-        if (auth.currentUser && db) { 
-            try { 
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'gudangData', docId), { jam, resi: v, kurir, toko, timestamp }); 
-            } catch (err) { console.error("Gagal simpan ke DB", err); } 
+        const newItem = { id: docId, jam, resi: v, kurir, toko, timestamp };
+        
+        data.unshift(newItem); 
+        safeStorage.setItem('gudangData', JSON.stringify(data)); 
+        window.render();
+
+        if (supabaseClient) { 
+            supabaseClient.from('gudang_data').insert([newItem]).then(({ error }) => {
+                if (error) console.error("Gagal simpan ke Supabase:", error);
+            });
         }
         
-        // Berikan Indikasi Peringatan Suara Khusus Jika Paket Menggunakan JNE di Toko Shopee
         if (isJneShopeeWarning) {
-            playWarningBeep(); 
-            voice('Pisahkan resi JNE'); 
-            
-            const stat = document.getElementById('status');
-            if (stat) {
-                stat.innerText = "⚠️ RESI JNE BERHASIL - PISAHKAN RESI!";
-                stat.style.color = "#f59e0b";
-                setTimeout(() => { stat.innerText = "Sistem Siap"; stat.style.color = "var(--accent-blue)"; }, 4000);
-            }
-            
-            window.showAlert(`⚠️ RESI JNE BERHASIL TERSIMPAN ⚠️\n\nToko Shopee mendeteksi resi JNE (${v}).\n\nHarap PISAHKAN paket ini dari tumpukan ekspedisi utama ShopeeXpress (SPX)!`);
+            playWarningBeep(); voice('Pisahkan resi JNE');
+            window.showAlert(`⚠️ RESI JNE BERHASIL TERSIMPAN ⚠️\n\nToko Shopee mendeteksi resi JNE (${v}). Harap PISAHKAN!`);
         } else {
-            playSuccessBeep(); 
-            voice('Berhasil'); 
+            playSuccessBeep(); voice('Berhasil'); 
         }
-        
         scanInput.value = '';
     };
 
@@ -1955,205 +1714,91 @@
         const startOfDay = new Date().setHours(0,0,0,0);
         const todayItems = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
         if (todayItems.length === 0) return window.showAlert("Data kosong.");
-        window.openModal("Hapus semua data hari ini?", async () => { 
-            if (auth.currentUser && db) {
-                try {
-                    const deleteOps = todayItems.map(item => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'gudangData', item.id.toString())));
-                    await Promise.all(deleteOps);
-                } catch (err) { console.error(err); }
-            }
+        window.openModal("Hapus semua data hari ini?", () => { 
+            if (supabaseClient) supabaseClient.from('gudang_data').delete().gte('timestamp', startOfDay);
             data = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) < startOfDay);
-            localStorage.setItem('gudangData', JSON.stringify(data)); window.render();
+            safeStorage.setItem('gudangData', JSON.stringify(data)); 
+            window.render();
         });
     };
 
-    window.konfirmasiHapusItem = (id) => window.openModal("Hapus resi?", async () => { 
-        if (auth.currentUser && db) {
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'gudangData', id.toString()));
-            } catch(e) { console.error("Gagal hapus DB", e); }
-        }
+    window.konfirmasiHapusItem = (id) => window.openModal("Hapus resi?", () => { 
+        if (supabaseClient) supabaseClient.from('gudang_data').delete().eq('id', id.toString());
         data = data.filter(i => i.id.toString() !== id.toString()); 
-        localStorage.setItem('gudangData', JSON.stringify(data)); 
+        safeStorage.setItem('gudangData', JSON.stringify(data)); 
         window.render();
     });
 
-    window.tambahResiCancel = async () => {
+    window.tambahResiCancel = () => {
         const inputEl = document.getElementById('input-cancel-resi');
-        let v = inputEl.value.trim().toUpperCase();
-        v = v.replace(/\s+/g, '');
+        let v = inputEl.value.trim().toUpperCase().replace(/\s+/g, '');
         if (!v) return;
-
         const kurir = getKurir(v);
-        if (kurir === 'Other') { 
-            return window.showAlert("Format resi tidak dikenali!");
-        }
-
-        let isValidLength = true;
-        let errMsg = '';
-        if (v.startsWith('SPX') && v.length !== 17) {
-            isValidLength = false;
-            errMsg = `Resi SPX harus 17 karakter.`;
-        } else if ((v.startsWith('JX') || v.startsWith('JP') || v.startsWith('JY')) && v.length !== 12) {
-            isValidLength = false;
-            errMsg = `Resi J&T harus 12 karakter.`;
-        } else if (kurir === 'Lazada' && v.length < 12) {
-            isValidLength = false;
-            errMsg = `Resi Lazada terlalu pendek.`;
-        }
-        
-        if (!isValidLength) {
-            return window.showAlert(`❌ Gagal Diblokir: ${errMsg}`);
-        }
-
+        if (kurir === 'Other') return window.showAlert("Format resi tidak dikenali!");
         if (cancelledResi.includes(v)) return window.showAlert("Nomor resi ini sudah ada di daftar cancel!");
-
         cancelledResi.unshift(v);
         storeInfo.cancelledResi = cancelledResi;
         window.renderCancelResi();
-
-        if (auth.currentUser && db) {
-            try { await setDoc(getSettingsDoc(), { cancelledResi: cancelledResi }, { merge: true }); } 
-            catch (e) { console.warn("Gagal sinkron resi cancel ke cloud:", e); }
-        }
-        
-        localStorage.setItem('settings', JSON.stringify(storeInfo));
+        saveSettingsToSupabase();
         inputEl.value = '';
         window.showAlert(`Berhasil memblokir resi ${kurir}:\n${v}`);
     };
 
-    window.hapusResiCancel = async (resi) => {
+    window.hapusResiCancel = (resi) => {
         cancelledResi = cancelledResi.filter(r => r !== resi);
         storeInfo.cancelledResi = cancelledResi;
         window.renderCancelResi();
-
-        if (auth.currentUser && db) {
-            try { await setDoc(getSettingsDoc(), { cancelledResi: cancelledResi }, { merge: true }); } 
-            catch (e) { console.warn("Gagal hapus resi cancel di cloud:", e); }
-        }
-        localStorage.setItem('settings', JSON.stringify(storeInfo));
+        saveSettingsToSupabase();
     };
 
     window.renderCancelResi = () => {
         const container = document.getElementById('list-cancel-resi');
         if (!container) return;
-        
         if (cancelledResi.length === 0) {
             container.innerHTML = '<div style="font-size: 12px; opacity: 0.5; text-align: center; padding: 10px;">Belum ada resi cancel.</div>';
             return;
         }
-        
         let html = '';
         cancelledResi.forEach(r => {
-            const kurirName = getKurir(r);
             html += `<div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 8px 12px; margin-bottom: 6px; border-radius: 8px; border-left: 3px solid #ef4444;">
-                <div>
-                    <span style="font-family: monospace; color: white; font-weight: bold; font-size: 13px;">${r}</span>
-                    <div style="font-size: 10px; color: var(--accent-blue); margin-top: 2px;">📦 Ekspedisi: ${kurirName}</div>
-                </div>
+                <div><span style="font-family: monospace; color: white; font-weight: bold; font-size: 13px;">${r}</span><div style="font-size: 10px; color: var(--accent-blue); margin-top: 2px;">📦 Ekspedisi: ${getKurir(r)}</div></div>
                 <button onclick="window.hapusResiCancel('${r}')" style="width: auto; margin: 0; padding: 4px 10px; font-size: 11px; background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.5); border-radius: 6px;">Hapus</button>
             </div>`;
         });
         container.innerHTML = html;
     };
 
-    // --- INTEGRASI FITUR ANALISIS AI LOGISTIK ---
     window.analisisAI = async () => {
         const startOfDay = new Date().setHours(0,0,0,0);
         const todayData = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
-        
-        if (!todayData.length) {
-            return window.showAlert("Tidak ada data logistik pengiriman hari ini untuk dianalisis.");
-        }
+        if (!todayData.length) return window.showAlert("Tidak ada data logistik pengiriman hari ini untuk dianalisis.");
 
         document.getElementById('ai-loading').style.display = 'block';
         document.getElementById('ai-container').style.display = 'none';
 
         const stats = {}; todayData.forEach(i => stats[i.toko] = (stats[i.toko] || 0) + 1);
-        
-        const prompt = `Buatkan ringkasan singkat dan masukan sederhana untuk data logistik pengiriman gudang hari ini:
-        - Pengiriman: ${JSON.stringify(stats)}
-        
-        Berikan jawaban yang santai, bentuk poin-poin yang sangat simpel, langsung ke intinya, dan mudah dimengerti oleh staf gudang biasa.`;
+        const prompt = `Buatkan ringkasan singkat dan masukan sederhana untuk data logistik pengiriman gudang hari ini: ${JSON.stringify(stats)}. Gunakan poin-poin simpel.`;
 
         try {
-            if (!activeGeminiModel) {
-                try {
-                    const checkModels = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey);
-                    const modelsData = await checkModels.json();
-                    if (modelsData.models) {
-                        const validModels = modelsData.models.filter(m => 
-                            m.supportedGenerationMethods && 
-                            m.supportedGenerationMethods.includes("generateContent") && 
-                            m.name.includes("gemini")
-                        );
-                        let bestModel = validModels.find(m => m.name.includes("gemini-1.5-flash"));
-                        if (!bestModel) bestModel = validModels.find(m => m.name.includes("gemini-1.5-pro"));
-                        if (!bestModel && validModels.length > 0) bestModel = validModels[0];
-                        if (bestModel) activeGeminiModel = bestModel.name;
-                    }
-                } catch(e) {
-                    console.warn("Gagal cek model otomatis", e);
-                }
-                if (!activeGeminiModel) activeGeminiModel = "models/gemini-1.5-flash";
-            }
-
-            let endpointModel = activeGeminiModel.startsWith("models/") ? activeGeminiModel : "models/" + activeGeminiModel;
-            let resultText = "";
-            let lastErrorMsg = "";
-            const delays = [1000, 2000, 4000];
-            
-            // Mekanisme retry exponential backoff jika request mengalami kendala
-            for (let i = 0; i < 4; i++) { 
-                try {
-                    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/" + endpointModel + ":generateContent?key=" + apiKey, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-                    });
-                    
-                    if (!response.ok) throw new Error(`API Error ${response.status}`);
-                    const res = await response.json();
-                    if (res.candidates?.[0]?.content) {
-                        resultText = res.candidates[0].content.parts[0].text;
-                        break;
-                    }
-                } catch (e) {
-                    lastErrorMsg = e.message;
-                    if (i === 3) throw new Error(lastErrorMsg);
-                    await new Promise(r => setTimeout(r, delays[i])); 
-                }
-            }
+            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + apiKey, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            const res = await response.json();
+            const resultText = res.candidates?.[0]?.content?.parts?.[0]?.text || "Analisis selesai.";
 
             document.getElementById('ai-loading').style.display = 'none';
             document.getElementById('ai-container').style.display = 'block';
-            
-            let formattedText = resultText.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\*(.*?)\*/g, '<i>$1</i>');
-            document.getElementById('ai-result').innerHTML = formattedText;
+            document.getElementById('ai-result').innerHTML = resultText.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
 
             if (performanceChart) performanceChart.destroy();
-            
             const labels = Object.keys(stats);
-            const deliveryData = labels.map(l => stats[l] || 0);
-
             const ctx = document.getElementById('performanceChart').getContext('2d');
             performanceChart = new Chart(ctx, {
                 type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Pengiriman',
-                        data: deliveryData,
-                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
-                        borderColor: '#3b82f6',
-                        borderWidth: 1
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    maintainAspectRatio: false,
-                    scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } } }
-                }
+                data: { labels, datasets: [{ label: 'Pengiriman', data: labels.map(l => stats[l]), backgroundColor: 'rgba(59, 130, 246, 0.7)' }] },
+                options: { responsive: true, maintainAspectRatio: false }
             });
         } catch (err) {
             document.getElementById('ai-loading').style.display = 'none';
@@ -2162,108 +1807,37 @@
     };
 
     window.toggleSuarakan = () => {
-        const btn = document.getElementById('btn-suara');
-        if (window.speechSynthesis.speaking) {
-            window.speechSynthesis.cancel();
-            btn.innerHTML = '▶️ Suarakan';
-            return;
-        }
-
         const txt = document.getElementById('ai-result').innerText;
         if (!txt) return window.showAlert("Lakukan analisis terlebih dahulu!");
-        
-        btn.innerHTML = '⏹️ Hentikan';
-        const u = new SpeechSynthesisUtterance(txt);
-        u.lang = 'id-ID';
-        u.onend = () => { btn.innerHTML = '▶️ Suarakan'; };
-        u.onerror = () => { btn.innerHTML = '▶️ Suarakan'; };
-        window.speechSynthesis.speak(u);
+        voice(txt);
     };
 
-    window.tutupAI = () => { 
-        document.getElementById('ai-container').style.display = 'none'; 
-        window.speechSynthesis.cancel();
-        const btn = document.getElementById('btn-suara');
-        if (btn) btn.innerHTML = '▶️ Suarakan';
-    };
+    window.tutupAI = () => { document.getElementById('ai-container').style.display = 'none'; };
 
-    // --- INTEGRASI PWA & DOWNLOAD INSTALASI NATIVE ---
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-    });
-
-    window.downloadHP = () => {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            deferredPrompt.userChoice.then((choiceResult) => {
-                if (choiceResult.outcome === 'accepted') {
-                    console.log('User menyetujui instalasi PWA di Handphone');
-                }
-                deferredPrompt = null;
-            });
-        } else {
-            window.showAlert(`📱 CARA INSTAL DI HANDPHONE (PWA):\n\n1. Buka browser web (Google Chrome di Android, atau Safari di iPhone).\n2. Ketuk ikon menu (titik tiga di kanan atas Chrome, atau tombol Share/Bagikan di bawah Safari).\n3. Cari dan pilih opsi "Tambahkan ke Layar Utama" atau "Instal Aplikasi".\n4. Aplikasi Scanner Gudang Lite akan langsung terpasang sebagai aplikasi mandiri di HP Anda!`);
-        }
-    };
-
-    window.downloadWindows = () => {
-        window.showAlert(`💻 INSTAL DI WINDOWS / KOMPUTER:\n\n1. Pastikan Anda membuka halaman web ini menggunakan Google Chrome atau Microsoft Edge.\n2. Lihat di bagian kanan bilah alamat (URL Bar) browser Anda.\n3. Ketuk ikon monitor dengan panah bawah (instal) atau klik menu titik tiga di browser Anda lalu pilih "Instal Scanner Gudang Lite...".\n4. Aplikasi desktop mandiri (.exe/App) akan langsung terpasang di Desktop PC Windows Anda!`);
-    };
-
-    scanInput.onkeydown = (e) => { if (e.key === 'Enter') window.tambahResi(); };
-    searchInput.oninput = window.render;
+    if (scanInput) scanInput.onkeydown = (e) => { if (e.key === 'Enter') window.tambahResi(); };
+    if (searchInput) searchInput.oninput = window.render;
     
-    document.getElementById('filter-toko-checkbox').addEventListener('change', function(e) {
-        localStorage.setItem('filterStoreChecked', e.target.checked);
-        window.render();
-    });
-
-    window.onload = async () => { 
-        handleOfflineFallback(); await initAuthAndSync();
-        window.applyRoleUI();
-        
-        if (localStorage.getItem('filterStoreChecked') === 'true') {
-            document.getElementById('filter-toko-checkbox').checked = true;
-        }
-
-        document.addEventListener('mouseup', () => setTimeout(window.pastikanFokus, 150)); 
-        
-        const cancelResiInput = document.getElementById('input-cancel-resi');
-        if (cancelResiInput) {
-            cancelResiInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') window.tambahResiCancel();
-            });
-        }
-
-        const adminPassInput = document.getElementById('admin-pass');
-        adminPassInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') window.verifyAdmin();
-        });
-
-        document.addEventListener('keydown', (e) => {
-            const modalOverlay = document.getElementById('modal-overlay');
-            if (modalOverlay && modalOverlay.style.display === 'flex' && e.key === 'Enter') {
-                e.preventDefault(); e.stopPropagation();
-                document.getElementById('modal-confirm').click();
-            }
-        }, true);
-
-        setTimeout(() => { 
-            const passInput = document.getElementById('admin-pass');
-            if (isScreenLocked && passInput) passInput.focus({ preventScroll: true }); 
-        }, 300);
-    };
-</script>
-
-<!-- PWA Service Worker Registration -->
-<script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW Gagal:', err));
+    const filterCheckbox = document.getElementById('filter-toko-checkbox');
+    if (filterCheckbox) {
+        filterCheckbox.addEventListener('change', function(e) {
+            safeStorage.setItem('filterStoreChecked', e.target.checked);
+            window.render();
         });
     }
+
+    window.onload = async () => { 
+        loadLocalCache(); 
+        window.applyRoleUI();
+        await initSupabaseSync();
+        
+        if (safeStorage.getItem('filterStoreChecked') === 'true' && filterCheckbox) filterCheckbox.checked = true;
+
+        const cancelResiInput = document.getElementById('input-cancel-resi');
+        if (cancelResiInput) cancelResiInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.tambahResiCancel(); });
+
+        const adminPassInput = document.getElementById('admin-pass');
+        if (adminPassInput) adminPassInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.verifyAdmin(); });
+    };
 </script>
 </body>
 </html>
