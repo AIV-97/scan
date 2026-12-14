@@ -1561,8 +1561,26 @@
         const fileInput = document.getElementById('custom-bg-upload');
         let base64 = isAdmin ? (storeInfo.customBgBase64 || null) : null;
         if (fileInput.files && fileInput.files[0]) {
-            const reader = new FileReader();
-            base64 = await new Promise((resolve) => { reader.onload = (ev) => resolve(ev.target.result); reader.readAsDataURL(fileInput.files[0]); });
+            const file = fileInput.files[0];
+            base64 = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const maxW = 1080;
+                        const scale = img.width > maxW ? (maxW / img.width) : 1;
+                        canvas.width = img.width * scale;
+                        canvas.height = img.height * scale;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.75));
+                    };
+                    img.onerror = () => resolve(ev.target.result);
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
         }
         if (isAdmin) { storeInfo.theme = 'custom'; storeInfo.customColor = color; storeInfo.customBgBase64 = base64; }
         window.applyThemeStyle('custom', color, true, base64);
@@ -1837,6 +1855,68 @@
 
         const adminPassInput = document.getElementById('admin-pass');
         if (adminPassInput) adminPassInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.verifyAdmin(); });
+
+        // Handler Import CSV
+        const importInput = document.getElementById('importFile');
+        if (importInput) {
+            importInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const text = ev.target.result;
+                    const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+                    let importedCount = 0;
+                    const newBatch = [];
+                    const now = Date.now();
+
+                    lines.forEach((line, idx) => {
+                        if (idx === 0 && (line.toLowerCase().includes('resi') || line.toLowerCase().includes('no;'))) return;
+                        const sep = line.includes(';') ? ';' : ',';
+                        const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+                        
+                        let jam = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+                        let resi = '';
+                        let kurir = '';
+                        let toko = storeSelect ? storeSelect.value : 'SHOPEE';
+
+                        if (cols.length >= 6) {
+                            jam = cols[2] || jam;
+                            resi = cols[3].toUpperCase();
+                            kurir = cols[4] || getKurir(resi);
+                            toko = cols[5] || toko;
+                        } else if (cols.length >= 3) {
+                            resi = cols[0].toUpperCase();
+                            kurir = cols[1] || getKurir(resi);
+                            toko = cols[2] || toko;
+                        } else if (cols.length === 1) {
+                            resi = cols[0].toUpperCase();
+                            kurir = getKurir(resi);
+                        }
+
+                        if (resi && getKurir(resi) !== 'Other' && !data.find(d => d.resi === resi) && !newBatch.find(d => d.resi === resi)) {
+                            const docId = (now + idx).toString() + Math.random().toString(36).substr(2, 5);
+                            newBatch.push({ id: docId, jam, resi, kurir, toko, timestamp: now + idx });
+                            importedCount++;
+                        }
+                    });
+
+                    if (importedCount > 0) {
+                        data = [...newBatch.reverse(), ...data];
+                        safeStorage.setItem('gudangData', JSON.stringify(data));
+                        window.render();
+                        if (supabaseClient) {
+                            await supabaseClient.from('gudang_data').insert(newBatch);
+                        }
+                        window.showAlert(`✅ Berhasil mengimpor ${importedCount} resi dari CSV!`);
+                    } else {
+                        window.showAlert("⚠️ Tidak ada resi baru yang valid ditemukan di dalam file CSV (atau semua resi sudah ada/duplikat).");
+                    }
+                    importInput.value = '';
+                };
+                reader.readAsText(file);
+            });
+        }
     };
 </script>
 </body>

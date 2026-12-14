@@ -3,10 +3,12 @@ package com.gudang.scannerlite
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.webkit.*
@@ -22,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private var tts: TextToSpeech? = null
     private var toneGen: ToneGenerator? = null
     private var pendingPermissionRequest: PermissionRequest? = null
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val requestCameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -32,6 +35,18 @@ class MainActivity : AppCompatActivity() {
             pendingPermissionRequest?.deny()
         }
         pendingPermissionRequest = null
+    }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (filePathCallback == null) return@registerForActivityResult
+        val results: Array<Uri>? = WebChromeClient.FileChooserParams.parseResult(
+            result.resultCode,
+            result.data
+        )
+        filePathCallback?.onReceiveValue(results)
+        filePathCallback = null
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -64,28 +79,7 @@ class MainActivity : AppCompatActivity() {
         @Suppress("DEPRECATION")
         webView.settings.apply {
             javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            allowFileAccessFromFileURLs = true
-            allowUniversalAccessFromFileURLs = true
-            mediaPlaybackRequiresUserGesture = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            useWideViewPort = true
-            loadWithOverviewMode = true
-        }
-
-        // Jembatan Native agar suara di index.html keluar lantang lewat speaker Android
-        webView.addJavascriptInterface(AndroidAudioBridge(this), "AndroidNative")
-
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                return false
-            }
-        }
-
-        // Menangani izin kamera dari html5-qrcode di dalam index.html
+        // Menangani izin kamera & pemilih file (Galeri / CSV) dari index.html
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
@@ -99,6 +93,27 @@ class MainActivity : AppCompatActivity() {
                         pendingPermissionRequest = request
                         requestCameraPermission.launch(Manifest.permission.CAMERA)
                     }
+                }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+
+                return try {
+                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (e: Exception) {
+                    this@MainActivity.filePathCallback = null
+                    false
                 }
             }
         }
