@@ -11,8 +11,15 @@ android {
         applicationId = "com.gudang.scannerlite"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "12.0-Assets"
+        versionCode = 2
+        versionName = "12.2-Release"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
     }
 
     compileOptions {
