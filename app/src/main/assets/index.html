@@ -591,7 +591,7 @@
                 <div style="font-size: 11px; color: var(--text-dim); font-weight: 700;">Versi Terbaru</div>
                 <div style="font-weight: bold; font-size: 14px; color: white;">Versi 12.2 LITE: Kotlin Native Assets + Audio Boost</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px;">
-                    - 🚀 <b>Bebas Limit Harian:</b> Terhubung langsung ke Supabase Realtime.<br>
+                    - 🚀 <b>Kapasitas 10.000 Resi:</b> Penarikan data otomatis dengan pagination hingga 10.000 baris.<br>
                     - 🔊 <b>Suara Lantang:</b> Menggunakan jembatan Native Android Text-to-Speech & ToneGenerator.
                 </div>
             </div>
@@ -1177,21 +1177,30 @@
         setTimeout(window.pastikanFokus, 150);
     };
 
-    // --- SINKRONISASI REAL-TIME SUPABASE ---
+    // --- SINKRONISASI REAL-TIME SUPABASE (KAPASITAS HINGGA 10.000 DATA) ---
     const fetchAllFromSupabase = async () => {
         if (!supabaseClient) return;
-        const { data: rows, error: errData } = await supabaseClient
-            .from('gudang_data')
-            .select('*')
-            .order('timestamp', { ascending: false });
+        let allRows = [];
+        const pageSize = 1000;
+        const maxRecords = 10000;
 
-        if (errData) throw errData;
+        for (let offset = 0; offset < maxRecords; offset += pageSize) {
+            const { data: rows, error: errData } = await supabaseClient
+                .from('gudang_data')
+                .select('*')
+                .order('timestamp', { ascending: false })
+                .range(offset, offset + pageSize - 1);
 
-        if (rows) {
-            data = rows.map(r => ({ ...r, timestamp: Number(r.timestamp) || 0 }));
-            safeStorage.setItem('gudangData', JSON.stringify(data));
-            window.render();
+            if (errData) throw errData;
+            if (!rows || rows.length === 0) break;
+
+            allRows = allRows.concat(rows);
+            if (rows.length < pageSize) break;
         }
+
+        data = allRows.map(r => ({ ...r, timestamp: Number(r.timestamp) || 0 }));
+        safeStorage.setItem('gudangData', JSON.stringify(data));
+        window.render();
 
         const { data: setRow, error: errSet } = await supabaseClient
             .from('settings')
