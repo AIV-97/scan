@@ -228,16 +228,20 @@
         .table-container { 
             max-height: 450px; 
             overflow-y: auto; 
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
             border-radius: 16px;
         }
 
         table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
-        th { padding: 12px; font-size: 0.75rem; color: var(--accent-blue); text-align: left; }
+        th { padding: 10px 8px; font-size: 0.72rem; color: var(--accent-blue); text-align: left; white-space: nowrap; }
         td { 
-            padding: 14px 12px; 
+            padding: 12px 8px; 
             background: rgba(255,255,255,0.03); 
             border-top: 1px solid rgba(255,255,255,0.05);
             border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 12px;
+            white-space: nowrap;
         }
 
         #modal-overlay, #riwayat-overlay, #riwayat-detail-overlay, #camera-overlay, #csv-toko-overlay, #simpan-data-overlay {
@@ -585,7 +589,7 @@
         <div style="overflow-y: auto; padding-right: 5px;">
             <div style="margin-bottom: 15px; border-left: 2px solid #10b981; padding-left: 15px;">
                 <div style="font-size: 11px; color: var(--text-dim); font-weight: 700;">Versi Terbaru</div>
-                <div style="font-weight: bold; font-size: 14px; color: white;">Versi 12.1 LITE: Kotlin Native Assets + Audio Boost</div>
+                <div style="font-weight: bold; font-size: 14px; color: white;">Versi 12.2 LITE: Kotlin Native Assets + Audio Boost</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px;">
                     - 🚀 <b>Bebas Limit Harian:</b> Terhubung langsung ke Supabase Realtime.<br>
                     - 🔊 <b>Suara Lantang:</b> Menggunakan jembatan Native Android Text-to-Speech & ToneGenerator.
@@ -601,7 +605,8 @@
             <h1 id="display-store-name">GUDANG CIBADUYUT LAMA 85</h1>
             <marquee id="display-store-address" behavior="scroll" direction="left" scrollamount="5">Jl. Raya Cibaduyut Lama No.85</marquee>
         </div>
-        <div class="header-btn-box" style="display: flex; gap: 10px;">
+        <div class="header-btn-box" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button onclick="window.refreshAppData()" class="import-btn" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2);">🔄 Refresh</button>
             <button onclick="window.showRiwayat()" class="import-btn" style="background: var(--ai-gradient);">Riwayat</button>
             <button onclick="document.getElementById('importFile').click()" class="import-btn admin-only">Import CSV</button>
             <input type="file" id="importFile" accept=".csv" style="display:none">
@@ -772,14 +777,14 @@
 
     <div class="box" style="text-align:center;">
         <p class="small" style="color:var(--accent-blue); font-weight:800;">STATUS KONEKSI CLOUD: <span id="sync-status">MEMERIKSA...</span></p>
-        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.1 LITE Supabase (Lihat Pembaruan)</p>
+        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.2 LITE Supabase (Lihat Pembaruan)</p>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:20px 0;">
         <p class="small" style="margin-top:20px; opacity:0.6;">© 2026 Fraschze - noob_permanetly</p>
     </div>
 </div>
 
 <script>
-    // --- SAFE STORAGE HELPER (Mencegah crash localStorage di Android WebView) ---
+    // --- SAFE STORAGE HELPER ---
     const memStorage = {};
     const safeStorage = {
         getItem: (k) => {
@@ -805,7 +810,6 @@
     }
 
     const apiKey = "AIzaSyB_vu31VxYwLNaRncrVRmj9Tkmmra5Ep_A"; 
-    let activeGeminiModel = "";
 
     let data = [];
     let storeInfo = { name: "GUDANG CIBADUYUT LAMA 85", address: "Jl. Raya Cibaduyut Lama No.85" };
@@ -1288,7 +1292,6 @@
                     }
                 });
             } catch (wsErr) {
-                console.warn("Realtime WebSocket dibatasi, beralih ke auto-sync berkala:", wsErr.message);
                 startPollingFallback();
             }
 
@@ -1645,7 +1648,8 @@
 
     window.render = () => {
         const q = (searchInput ? searchInput.value : '').toLowerCase();
-        const filterToko = document.getElementById('filter-toko-checkbox').checked;
+        const filterCheckbox = document.getElementById('filter-toko-checkbox');
+        const filterToko = filterCheckbox ? filterCheckbox.checked : false;
         const selectedStore = storeSelect ? storeSelect.value : '';
         const startOfDay = new Date().setHours(0,0,0,0);
         let filtered = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay && i.resi.toLowerCase().includes(q));
@@ -1759,25 +1763,6 @@
         scanInput.value = '';
     };
 
-    window.konfirmasiHapusSemua = () => {
-        const startOfDay = new Date().setHours(0,0,0,0);
-        const todayItems = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
-        if (todayItems.length === 0) return window.showAlert("Data kosong.");
-        window.openModal("Hapus semua data hari ini?", () => { 
-            if (supabaseClient) supabaseClient.from('gudang_data').delete().gte('timestamp', startOfDay);
-            data = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) < startOfDay);
-            safeStorage.setItem('gudangData', JSON.stringify(data)); 
-            window.render();
-        });
-    };
-
-    window.konfirmasiHapusItem = (id) => window.openModal("Hapus resi?", () => { 
-        if (supabaseClient) supabaseClient.from('gudang_data').delete().eq('id', id.toString());
-        data = data.filter(i => i.id.toString() !== id.toString()); 
-        safeStorage.setItem('gudangData', JSON.stringify(data)); 
-        window.render();
-    });
-
     window.tambahResiCancel = () => {
         const inputEl = document.getElementById('input-cancel-resi');
         let v = inputEl.value.trim().toUpperCase().replace(/\s+/g, '');
@@ -1863,9 +1848,69 @@
 
     window.tutupAI = () => { document.getElementById('ai-container').style.display = 'none'; };
 
+    window.refreshAppData = async () => {
+        const stat = document.getElementById('status');
+        if (stat) {
+            stat.innerText = "🔄 Menyegarkan data dari server...";
+            stat.style.color = "#60a5fa";
+        }
+        try {
+            await fetchAllFromSupabase();
+            window.render();
+            if (stat) {
+                stat.innerText = "✅ Data berhasil diperbarui!";
+                stat.style.color = "#10b981";
+                setTimeout(() => { stat.innerText = "Sistem Lite Siap"; stat.style.color = "var(--accent-blue)"; }, 2500);
+            }
+        } catch (err) {
+            window.showAlert("Gagal menyegarkan data: " + (err.message || "Periksa koneksi internet"));
+        }
+    };
+
+    window.konfirmasiHapusSemua = () => {
+        const startOfDay = new Date().setHours(0,0,0,0);
+        const todayItems = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
+        if (todayItems.length === 0) return window.showAlert("Data kosong.");
+        window.openModal("Hapus semua data hari ini secara permanen?", async () => { 
+            const idsToDelete = todayItems.map(i => i.id.toString());
+            data = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) < startOfDay);
+            safeStorage.setItem('gudangData', JSON.stringify(data)); 
+            window.render();
+
+            if (supabaseClient && idsToDelete.length > 0) {
+                const { error } = await supabaseClient
+                    .from('gudang_data')
+                    .delete()
+                    .in('id', idsToDelete);
+                if (error) {
+                    console.error("Gagal hapus semua dari Supabase:", error);
+                    window.showAlert("⚠️ Gagal menghapus di server Supabase: " + error.message);
+                }
+            }
+        });
+    };
+
+    window.konfirmasiHapusItem = (id) => window.openModal("Hapus resi ini secara permanen?", async () => { 
+        const targetId = id.toString();
+        data = data.filter(i => i.id.toString() !== targetId); 
+        safeStorage.setItem('gudangData', JSON.stringify(data)); 
+        window.render();
+
+        if (supabaseClient) {
+            const { error } = await supabaseClient
+                .from('gudang_data')
+                .delete()
+                .eq('id', targetId);
+            if (error) {
+                console.error("Gagal hapus item dari Supabase:", error);
+                window.showAlert("⚠️ Gagal menghapus di server Supabase: " + error.message);
+            }
+        }
+    });
+
     if (scanInput) scanInput.onkeydown = (e) => { if (e.key === 'Enter') window.tambahResi(); };
     if (searchInput) searchInput.oninput = window.render;
-    
+
     const filterCheckbox = document.getElementById('filter-toko-checkbox');
     if (filterCheckbox) {
         filterCheckbox.addEventListener('change', function(e) {
