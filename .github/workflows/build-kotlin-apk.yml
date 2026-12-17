@@ -1,4 +1,4 @@
-name: Build Signed Release APK
+name: Build Kotlin Native Release APK
 
 on:
   push:
@@ -19,46 +19,58 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 3. Setup Gradle
+      - name: 3. Setup Android SDK, CMake & NDK (untuk libscannercore.so)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'tools platform-tools build-tools;34.0.0 platforms;android-34 cmake;3.22.1 ndk;25.2.9519653'
+
+      - name: 4. Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.5'
 
-      - name: 4. Generate Release Keystore
-        run: |
-          keytool -genkeypair -v \
-            -keystore release.keystore \
-            -alias gudang_key \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass Gudang85Pass! \
-            -keypass Gudang85Pass! \
-            -dname "CN=Scanner Gudang Lite, OU=Logistics, O=Gudang Cibaduyut, L=Bandung, S=Jawa Barat, C=ID"
-
-      - name: 5. Compile & Build Release APK
+      - name: 5. Compile Kotlin, C++ (.so) & Build Release APK
         run: gradle assembleRelease
 
-      - name: 6. Zipalign & Sign Release APK
+      - name: 6. Generate Keystore & Sign Release APK (SHA-256)
         run: |
-          BUILD_TOOLS_DIR=$(find $ANDROID_HOME/build-tools -maxdepth 1 | sort -V | tail -n 1)
-          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-          ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
-          SIGNED_APK="app/build/outputs/apk/release/Scanner-Gudang-Lite-Release-Signed.apk"
+          APK_UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
+          APK_ALIGNED="app/build/outputs/apk/release/app-release-aligned.apk"
+          APK_SIGNED="app/build/outputs/apk/release/Scanner-Gudang-Lite-Release.apk"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
 
-          $BUILD_TOOLS_DIR/zipalign -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
-          $BUILD_TOOLS_DIR/apksigner sign \
-            --ks release.keystore \
-            --ks-key-alias gudang_key \
-            --ks-pass pass:Gudang85Pass! \
-            --key-pass pass:Gudang85Pass! \
-            --out "$SIGNED_APK" \
-            "$ALIGNED_APK"
+          # Buat keystore SHA-256 sementara (atau gunakan GitHub Secrets jika ingin tetap)
+          keytool -genkey -v \
+            -keystore release.jks \
+            -keyalg RSA \
+            -keysize 2048 \
+            -sigalg SHA256withRSA \
+            -validity 10000 \
+            -alias scannergudang \
+            -storepass GudangLite2026 \
+            -keypass GudangLite2026 \
+            -dname "CN=Scanner Gudang Lite, OU=Gudang, O=GudangCibaduyut, L=Bandung, ST=JawaBarat, C=ID"
 
-          $BUILD_TOOLS_DIR/apksigner verify --verbose "$SIGNED_APK"
+          # Zipalign APK agar optimal di Android
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$APK_UNSIGNED" "$APK_ALIGNED"
 
-      - name: 7. Upload Signed Release APK
+          # Tanda tangani APK dengan skema v1, v2, dan v3 (SHA-256)
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.jks \
+            --ks-key-alias scannergudang \
+            --ks-pass pass:GudangLite2026 \
+            --key-pass pass:GudangLite2026 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$APK_SIGNED" \
+            "$APK_ALIGNED"
+
+          # Verifikasi tanda tangan APK
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_SIGNED"
+
+      - name: 7. Upload File Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Scanner-Gudang-Lite-Release-Signed-APK
-          path: app/build/outputs/apk/release/Scanner-Gudang-Lite-Release-Signed.apk
+          name: Scanner-Gudang-Lite-Release-Signed
+          path: app/build/outputs/apk/release/Scanner-Gudang-Lite-Release.apk
