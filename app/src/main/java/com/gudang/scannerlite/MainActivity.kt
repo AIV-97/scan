@@ -2,7 +2,6 @@ package com.gudang.scannerlite
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,22 +9,28 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.webkit.*
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import java.io.File
-import java.io.FileOutputStream
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
+
+    // Memuat library native libscannercore.so saat aplikasi dijalankan
+    companion object {
+        init {
+            System.loadLibrary("scannercore")
+        }
+    }
+
+    // Deklarasi fungsi native C++ dari libscannercore.so
+    private external fun nativeDetectCourier(resi: String): String
+    private external fun nativeValidateResi(resi: String): String
+    private external fun nativeVerifyAdmin(password: String): Boolean
 
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
@@ -60,9 +65,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Pastikan tombol volume HP mengontrol volume Media/Suara Aplikasi
         volumeControlStream = AudioManager.STREAM_MUSIC
+
+        // Inisialisasi ToneGenerator pada STREAM_MUSIC dengan volume 100% (Maksimal)
         toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
 
+        // Inisialisasi Text-To-Speech Bahasa Indonesia
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 tts?.language = Locale("id", "ID")
@@ -86,22 +95,14 @@ class MainActivity : AppCompatActivity() {
             databaseEnabled = true
             allowFileAccess = true
             allowContentAccess = true
-            allowFileAccessFromFileURLs = true
-            allowUniversalAccessFromFileURLs = true
             mediaPlaybackRequiresUserGesture = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            useWideViewPort = true
-            loadWithOverviewMode = true
         }
 
-        webView.addJavascriptInterface(AndroidNativeBridge(this), "AndroidNative")
+        // Hubungkan jembatan Kotlin + C++ (.so) ke JavaScript sebagai window.AndroidNative
+        webView.addJavascriptInterface(AndroidAudioBridge(this), "AndroidNative")
+        webView.webViewClient = WebViewClient()
 
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                return false
-            }
-        }
-
+        // Menangani izin kamera & pemilih file (Galeri / CSV) dari index.html
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
@@ -140,8 +141,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Muat file index.html bawaan dari folder assets
         webView.loadUrl("file:///android_asset/index.html")
 
+        // Tombol Back HP kembali ke halaman sebelumnya di WebView, bukan langsung keluar aplikasi
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
@@ -153,7 +156,8 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    inner class AndroidNativeBridge(private val context: Context) {
+    // Class Jembatan untuk Suara Voice & Beep Maksimal
+    inner class AndroidAudioBridge(private val context: Context) {
 
         private fun maximizeMediaVolumeIfLow() {
             try {
@@ -173,6 +177,21 @@ class MainActivity : AppCompatActivity() {
                 val params = Bundle().apply {
                     putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
                 }
+                tts?.setPitch(1.0f)
+                tts?.setSpeechRate(1.05f)
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "gudang_tts")
+            }
+        }
+
+        @JavascriptInterface
+        fun speakWithStyle(text: String, pitch: Float, rate: Float) {
+            runOnUiThread {
+                maximizeMediaVolumeIfLow()
+                val params = Bundle().apply {
+                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+                }
+                tts?.setPitch(pitch.coerceIn(0.5f, 2.0f))
+                tts?.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
                 tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "gudang_tts")
             }
         }
@@ -201,37 +220,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // --- Jembatan ke fungsi C++ (.so) ---
         @JavascriptInterface
-        fun saveCsvFile(fileName: String, csvContent: String) {
-            runOnUiThread {
-                try {
-                    val contentBytes = ("\uFEFF" + csvContent).toByteArray(Charsets.UTF_8)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                            put(MediaStore.Downloads.MIME_TYPE, "text/csv")
-                            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                        }
-                        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                        if (uri != null) {
-                            context.contentResolver.openOutputStream(uri)?.use { out ->
-                                out.write(contentBytes)
-                            }
-                            Toast.makeText(context, "✅ Tersimpan di Download/$fileName", Toast.LENGTH_LONG).show()
-                        }
-                    } else {
-                        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                        if (!downloadsDir.exists()) downloadsDir.mkdirs()
-                        val file = File(downloadsDir, fileName)
-                        FileOutputStream(file).use { out ->
-                            out.write(contentBytes)
-                        }
-                        Toast.makeText(context, "✅ Tersimpan di Download/$fileName", Toast.LENGTH_LONG).show()
-                    }
-                } catch (e: Exception) {
-                    Toast.makeText(context, "❌ Gagal simpan CSV: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
+        fun detectCourierNative(resi: String): String {
+            return nativeDetectCourier(resi)
+        }
+
+        @JavascriptInterface
+        fun validateResiNative(resi: String): String {
+            return nativeValidateResi(resi)
+        }
+
+        @JavascriptInterface
+        fun verifyAdminNative(password: String): Boolean {
+            return nativeVerifyAdmin(password)
         }
     }
 

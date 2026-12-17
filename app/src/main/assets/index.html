@@ -50,15 +50,15 @@
 
         .global-header {
             position: sticky;
-            top: 15px;
+            top: 10px;
             z-index: 900;
-            padding: 15px 22px;
-            margin: 15px auto 20px auto;
+            padding: 12px 16px;
+            margin: 10px auto 16px auto;
             background: var(--glass-bg);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             border: 1px solid var(--glass-border);
-            border-radius: 24px;
+            border-radius: 20px;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
             max-width: 1200px;
             box-sizing: border-box;
@@ -66,16 +66,38 @@
 
         .header-container {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
             width: 100%;
+        }
+
+        .header-title-box {
+            text-align: center;
+            width: 100%;
+        }
+
+        .header-btn-box {
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        .header-btn-box .import-btn {
+            flex: 1;
+            width: auto;
+            margin-top: 0;
+            padding: 9px 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            text-align: center;
         }
 
         h1 { 
             margin: 0; 
-            font-size: clamp(1.1rem, 4vw, 1.4rem); 
+            font-size: clamp(1rem, 4.2vw, 1.35rem); 
             font-weight: 800; 
             letter-spacing: -0.5px;
             background: linear-gradient(to right, #fff, #94a3b8);
@@ -84,11 +106,32 @@
         }
 
         .header-title-box marquee {
-            font-size: 12px;
+            font-size: 11px;
             color: var(--accent-blue);
             font-weight: 500;
             margin-top: 2px;
             opacity: 0.9;
+            display: block;
+        }
+
+        @media (min-width: 768px) {
+            .header-container {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .header-title-box {
+                text-align: left;
+                width: auto;
+            }
+            .header-btn-box {
+                width: auto;
+            }
+            .header-btn-box .import-btn {
+                flex: none;
+                padding: 8px 18px;
+                font-size: 13px;
+            }
         }
 
         .import-btn {
@@ -182,6 +225,43 @@
 
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 
+        /* Tombol Mode Kecepatan & Karakter Suara */
+        .speed-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .speed-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #e2e8f0;
+            padding: 14px 10px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            margin-top: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .speed-btn small {
+            font-size: 10px;
+            font-weight: 500;
+            opacity: 0.75;
+        }
+
+        .speed-btn.active {
+            background: var(--primary-gradient);
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+        }
+
         nav {
             position: fixed;
             bottom: 30px;
@@ -198,7 +278,7 @@
             z-index: 1000;
             box-shadow: 0 20px 50px rgba(0,0,0,0.3);
             width: 95%;
-            max-width: 400px;
+            max-width: 460px;
         }
 
         .nav-item {
@@ -592,7 +672,8 @@
                 <div style="font-weight: bold; font-size: 14px; color: white;">Versi 12.2 LITE: Kotlin Native Assets + Audio Boost</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px;">
                     - 🚀 <b>Kapasitas 10.000 Resi:</b> Penarikan data otomatis dengan pagination hingga 10.000 baris.<br>
-                    - 🔊 <b>Suara Lantang:</b> Menggunakan jembatan Native Android Text-to-Speech & ToneGenerator.
+                    - 🔊 <b>Suara & Voice Kustom:</b> Pilih nada beep, upload audio sendiri, ubah teks voice, & karakter suara.<br>
+                    - ⚡ <b>Mode Jeda Scan:</b> Slow, Medium, Fast, dan Very Fast.
                 </div>
             </div>
         </div>
@@ -605,7 +686,7 @@
             <h1 id="display-store-name">GUDANG CIBADUYUT LAMA 85</h1>
             <marquee id="display-store-address" behavior="scroll" direction="left" scrollamount="5">Jl. Raya Cibaduyut Lama No.85</marquee>
         </div>
-        <div class="header-btn-box" style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <div class="header-btn-box">
             <button onclick="window.refreshAppData()" class="import-btn" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2);">🔄 Refresh</button>
             <button onclick="window.showRiwayat()" class="import-btn" style="background: var(--ai-gradient);">Riwayat</button>
             <button onclick="document.getElementById('importFile').click()" class="import-btn admin-only">Import CSV</button>
@@ -622,6 +703,10 @@
     <div class="nav-item" onclick="window.lockApp()" id="nav-lock">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
         <span>Kunci</span>
+    </div>
+    <div class="nav-item" onclick="window.showPage('pengaturan')" id="nav-pengaturan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.26 1.3.73 1.77.47.47 1.11.73 1.77.73H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>Atur</span>
     </div>
     <div class="nav-item" onclick="window.showPage('info')" id="nav-info">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" cy="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
@@ -717,6 +802,128 @@
             </select>
         </div>
         <div id="summary" class="small">Menghitung statistik...</div>
+    </div>
+</div>
+
+<!-- Halaman Baru: Pengaturan Aplikasi -->
+<div id="page-pengaturan" class="page">
+    <div class="box">
+        <label>⚡ Kecepatan & Jeda Scan Resi</label>
+        <p class="small" style="margin-top:0; margin-bottom:16px; color:var(--text-dim);">
+            Atur waktu jeda setelah kamera membaca 1 resi sebelum siap membaca resi berikutnya agar bisa scan resi banyak dengan nyaman.
+        </p>
+        <div class="speed-grid">
+            <button type="button" class="speed-btn" data-speed-mode="slow" onclick="window.setScanSpeed('slow')">
+                🐢 Slow
+                <small>Jeda 2.0 detik</small>
+            </button>
+            <button type="button" class="speed-btn active" data-speed-mode="medium" onclick="window.setScanSpeed('medium')">
+                ⚖️ Medium
+                <small>Jeda 1.5 detik</small>
+            </button>
+            <button type="button" class="speed-btn" data-speed-mode="fast" onclick="window.setScanSpeed('fast')">
+                ⚡ Fast
+                <small>Jeda 0.8 detik</small>
+            </button>
+            <button type="button" class="speed-btn" data-speed-mode="veryfast" onclick="window.setScanSpeed('veryfast')">
+                🚀 Very Fast
+                <small>Jeda 0.35 detik</small>
+            </button>
+        </div>
+        <div style="margin-top:16px; padding:14px; border-radius:14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); text-align:center;">
+            <span style="font-size:12px; color:var(--text-dim);">Mode Aktif Saat Ini</span>
+            <div id="scan-speed-label" style="font-size:15px; font-weight:800; color:var(--accent-blue); margin-top:4px;">MEDIUM (1.5 detik)</div>
+        </div>
+    </div>
+
+    <div class="box">
+        <label>🔊 Pengaturan Suara & Voice Kustom</label>
+        <p class="small" style="margin-top:0; margin-bottom:14px; color:var(--text-dim);">
+            Pilih nada beep atau upload file audio sendiri (.mp3 / .wav / .ogg) untuk tiap kondisi scan, serta atur teks dan karakter suara.
+        </p>
+
+        <!-- Karakter Suara -->
+        <label style="font-size:11px; margin-bottom:8px;">🗣️ Karakter Suara (Voice)</label>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:16px;">
+            <button type="button" class="speed-btn" data-voice-char="female" onclick="window.setVoiceChar('female')">
+                👩 Perempuan
+                <small>Normal / Jernih</small>
+            </button>
+            <button type="button" class="speed-btn" data-voice-char="male" onclick="window.setVoiceChar('male')">
+                👨 Laki-laki
+                <small>Nada Rendah</small>
+            </button>
+            <button type="button" class="speed-btn" data-voice-char="child" onclick="window.setVoiceChar('child')">
+                🧒 Anak Kecil
+                <small>Nada Tinggi</small>
+            </button>
+        </div>
+
+        <!-- Preset & Custom Audio: Berhasil -->
+        <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:14px; border:1px solid rgba(16,185,129,0.25); margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <b style="font-size:13px; color:#34d399;">✅ Scan Berhasil</b>
+                <button type="button" onclick="window.testSound('success')" style="width:auto; margin:0; padding:5px 12px; font-size:11px; background:var(--success-gradient);">▶️ Tes</button>
+            </div>
+            <select id="beep-select-success" onchange="window.saveSoundSettings()" style="margin-bottom:8px; padding:10px; font-size:13px;">
+                <option value="classic">Beep Klasik (Singkat)</option>
+                <option value="double">Beep Ganda (Ceria)</option>
+                <option value="chime">Chime Halus (Modern)</option>
+                <option value="custom">Audio Kustom (Upload File)</option>
+            </select>
+            <input type="file" id="audio-upload-success" accept="audio/*" onchange="window.handleCustomAudioUpload('success', this)" style="margin-bottom:8px; padding:6px; font-size:11px;">
+            <input type="text" id="voice-text-success" placeholder="Teks voice (contoh: Oh yeah)" oninput="window.saveSoundSettings()" style="padding:10px; font-size:13px;">
+        </div>
+
+        <!-- Preset & Custom Audio: Duplikat -->
+        <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:14px; border:1px solid rgba(245,158,11,0.25); margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <b style="font-size:13px; color:#fbbf24;">⚠️ Scan Duplikat</b>
+                <button type="button" onclick="window.testSound('duplicate')" style="width:auto; margin:0; padding:5px 12px; font-size:11px; background:var(--tracking-gradient);">▶️ Tes</button>
+            </div>
+            <select id="beep-select-duplicate" onchange="window.saveSoundSettings()" style="margin-bottom:8px; padding:10px; font-size:13px;">
+                <option value="buzzer">Buzzer Rendah</option>
+                <option value="double_warn">Beep Peringatan Ganda</option>
+                <option value="alarm">Nada Turun (Alert)</option>
+                <option value="custom">Audio Kustom (Upload File)</option>
+            </select>
+            <input type="file" id="audio-upload-duplicate" accept="audio/*" onchange="window.handleCustomAudioUpload('duplicate', this)" style="margin-bottom:8px; padding:6px; font-size:11px;">
+            <input type="text" id="voice-text-duplicate" placeholder="Teks voice (contoh: Duplikat)" oninput="window.saveSoundSettings()" style="padding:10px; font-size:13px;">
+        </div>
+
+        <!-- Preset & Custom Audio: Tidak Terbaca / Format Salah -->
+        <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:14px; border:1px solid rgba(239,68,68,0.25); margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <b style="font-size:13px; color:#f87171;">❌ Scan Tidak Terbaca / Salah</b>
+                <button type="button" onclick="window.testSound('invalid')" style="width:auto; margin:0; padding:5px 12px; font-size:11px; background:linear-gradient(135deg,#ef4444,#dc2626);">▶️ Tes</button>
+            </div>
+            <select id="beep-select-invalid" onchange="window.saveSoundSettings()" style="margin-bottom:8px; padding:10px; font-size:13px;">
+                <option value="buzzer">Buzzer Keras</option>
+                <option value="triple">Beep 3x Cepat</option>
+                <option value="low_drop">Nada Jatuh Berat</option>
+                <option value="custom">Audio Kustom (Upload File)</option>
+            </select>
+            <input type="file" id="audio-upload-invalid" accept="audio/*" onchange="window.handleCustomAudioUpload('invalid', this)" style="margin-bottom:8px; padding:6px; font-size:11px;">
+            <input type="text" id="voice-text-invalid" placeholder="Teks voice (contoh: Format salah)" oninput="window.saveSoundSettings()" style="padding:10px; font-size:13px;">
+        </div>
+
+        <!-- Preset & Custom Audio: Scan Cancel -->
+        <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:14px; border:1px solid rgba(168,85,247,0.35); margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <b style="font-size:13px; color:#c084fc;">🚨 Scan Resi Cancel</b>
+                <button type="button" onclick="window.testSound('cancel')" style="width:auto; margin:0; padding:5px 12px; font-size:11px; background:var(--ai-gradient);">▶️ Tes</button>
+            </div>
+            <select id="beep-select-cancel" onchange="window.saveSoundSettings()" style="margin-bottom:8px; padding:10px; font-size:13px;">
+                <option value="siren">Sirine Darurat</option>
+                <option value="triple">Beep 3x Cepat</option>
+                <option value="buzzer">Buzzer Keras</option>
+                <option value="custom">Audio Kustom (Upload File)</option>
+            </select>
+            <input type="file" id="audio-upload-cancel" accept="audio/*" onchange="window.handleCustomAudioUpload('cancel', this)" style="margin-bottom:8px; padding:6px; font-size:11px;">
+            <input type="text" id="voice-text-cancel" placeholder="Teks voice (contoh: Resi cancel jangan dikirim)" oninput="window.saveSoundSettings()" style="padding:10px; font-size:13px;">
+        </div>
+
+        <button type="button" onclick="window.resetSoundSettings()" style="background:rgba(255,255,255,0.1); color:white; margin-top:6px;">🔄 Reset Suara ke Default</button>
     </div>
 </div>
 
@@ -833,6 +1040,189 @@
     let currentScanCallback = null;
     let isContinuousScan = false;
 
+    // --- PENGATURAN JEDA SCAN RESI ---
+    const SCAN_SPEED_MODES = {
+        slow: { ms: 2000, label: 'SLOW (2.0 detik)' },
+        medium: { ms: 1500, label: 'MEDIUM (1.5 detik)' },
+        fast: { ms: 800, label: 'FAST (0.8 detik)' },
+        veryfast: { ms: 350, label: 'VERY FAST (0.35 detik)' }
+    };
+    let scanSpeedMode = safeStorage.getItem('scanSpeedMode') || 'medium';
+    if (!SCAN_SPEED_MODES[scanSpeedMode]) scanSpeedMode = 'medium';
+
+    window.setScanSpeed = (mode) => {
+        if (!SCAN_SPEED_MODES[mode]) return;
+        scanSpeedMode = mode;
+        safeStorage.setItem('scanSpeedMode', mode);
+        window.updateScanSpeedUI();
+    };
+
+    window.updateScanSpeedUI = () => {
+        document.querySelectorAll('.speed-btn[data-speed-mode]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-speed-mode') === scanSpeedMode);
+        });
+        const labelEl = document.getElementById('scan-speed-label');
+        if (labelEl) labelEl.innerText = SCAN_SPEED_MODES[scanSpeedMode].label;
+    };
+
+    // --- PENGATURAN SUARA, BEEP, CUSTOM AUDIO & KARAKTER VOICE ---
+    const defaultSoundConfig = {
+        voiceChar: 'female',
+        success: { beep: 'classic', text: 'Berhasil', audioData: null },
+        duplicate: { beep: 'buzzer', text: 'Duplikat', audioData: null },
+        invalid: { beep: 'buzzer', text: 'Format salah', audioData: null },
+        cancel: { beep: 'siren', text: 'Resi cancel jangan dikirim', audioData: null }
+    };
+
+    let soundConfig = JSON.parse(JSON.stringify(defaultSoundConfig));
+    try {
+        const savedSound = safeStorage.getItem('soundConfig');
+        if (savedSound) {
+            const parsed = JSON.parse(savedSound);
+            soundConfig = {
+                voiceChar: parsed.voiceChar || 'female',
+                success: { ...defaultSoundConfig.success, ...(parsed.success || {}) },
+                duplicate: { ...defaultSoundConfig.duplicate, ...(parsed.duplicate || {}) },
+                invalid: { ...defaultSoundConfig.invalid, ...(parsed.invalid || {}) },
+                cancel: { ...defaultSoundConfig.cancel, ...(parsed.cancel || {}) }
+            };
+        }
+    } catch (e) {}
+
+    window.setVoiceChar = (charType) => {
+        soundConfig.voiceChar = charType;
+        safeStorage.setItem('soundConfig', JSON.stringify(soundConfig));
+        window.updateSoundUI();
+    };
+
+    window.updateSoundUI = () => {
+        document.querySelectorAll('[data-voice-char]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-voice-char') === soundConfig.voiceChar);
+        });
+        ['success', 'duplicate', 'invalid', 'cancel'].forEach(type => {
+            const sel = document.getElementById(`beep-select-${type}`);
+            const txt = document.getElementById(`voice-text-${type}`);
+            if (sel) sel.value = soundConfig[type].beep;
+            if (txt) txt.value = soundConfig[type].text;
+        });
+    };
+
+    window.saveSoundSettings = () => {
+        ['success', 'duplicate', 'invalid', 'cancel'].forEach(type => {
+            const sel = document.getElementById(`beep-select-${type}`);
+            const txt = document.getElementById(`voice-text-${type}`);
+            if (sel) soundConfig[type].beep = sel.value;
+            if (txt) soundConfig[type].text = txt.value;
+        });
+        safeStorage.setItem('soundConfig', JSON.stringify(soundConfig));
+    };
+
+    window.handleCustomAudioUpload = (type, inputEl) => {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            soundConfig[type].audioData = ev.target.result;
+            soundConfig[type].beep = 'custom';
+            const sel = document.getElementById(`beep-select-${type}`);
+            if (sel) sel.value = 'custom';
+            safeStorage.setItem('soundConfig', JSON.stringify(soundConfig));
+            window.showAlert(`✅ Audio kustom untuk "${type.toUpperCase()}" berhasil disimpan!`);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.resetSoundSettings = () => {
+        soundConfig = JSON.parse(JSON.stringify(defaultSoundConfig));
+        safeStorage.setItem('soundConfig', JSON.stringify(soundConfig));
+        window.updateSoundUI();
+        window.showAlert('Pengaturan suara berhasil dikembalikan ke default.');
+    };
+
+    window.testSound = (type) => {
+        playToneByPreset(type);
+        const msg = (soundConfig[type] && soundConfig[type].text) ? soundConfig[type].text : '';
+        if (msg.trim()) {
+            setTimeout(() => voice(msg.trim()), 250);
+        }
+    };
+
+    const getVoiceParams = () => {
+        if (soundConfig.voiceChar === 'male') return { pitch: 0.72, rate: 1.0 };
+        if (soundConfig.voiceChar === 'child') return { pitch: 1.55, rate: 1.12 };
+        return { pitch: 1.1, rate: 1.05 };
+    };
+
+    const playWebBeepTone = (freq, duration, wave = 'sine', delay = 0) => {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + duration);
+        } catch (e) {}
+    };
+
+    const playToneByPreset = (type) => {
+        const cfg = soundConfig[type] || defaultSoundConfig.success;
+        if (cfg.beep === 'custom' && cfg.audioData) {
+            try {
+                const audio = new Audio(cfg.audioData);
+                audio.play().catch(() => {});
+                return;
+            } catch (e) {}
+        }
+
+        switch (cfg.beep) {
+            case 'classic':
+                if (window.AndroidNative) { window.AndroidNative.beepSuccess(); return; }
+                playWebBeepTone(880, 0.16, 'sine');
+                break;
+            case 'double':
+                playWebBeepTone(880, 0.1, 'sine', 0);
+                playWebBeepTone(1174, 0.14, 'sine', 0.12);
+                break;
+            case 'chime':
+                playWebBeepTone(523, 0.15, 'triangle', 0);
+                playWebBeepTone(659, 0.15, 'triangle', 0.1);
+                playWebBeepTone(784, 0.25, 'triangle', 0.2);
+                break;
+            case 'double_warn':
+                playWebBeepTone(320, 0.14, 'square', 0);
+                playWebBeepTone(320, 0.14, 'square', 0.18);
+                break;
+            case 'alarm':
+                playWebBeepTone(500, 0.14, 'sawtooth', 0);
+                playWebBeepTone(280, 0.22, 'sawtooth', 0.15);
+                break;
+            case 'triple':
+                playWebBeepTone(600, 0.08, 'sawtooth', 0);
+                playWebBeepTone(600, 0.08, 'sawtooth', 0.11);
+                playWebBeepTone(600, 0.08, 'sawtooth', 0.22);
+                break;
+            case 'low_drop':
+                playWebBeepTone(220, 0.2, 'sawtooth', 0);
+                playWebBeepTone(110, 0.3, 'sawtooth', 0.18);
+                break;
+            case 'siren':
+                playWebBeepTone(700, 0.18, 'sawtooth', 0);
+                playWebBeepTone(420, 0.18, 'sawtooth', 0.18);
+                playWebBeepTone(700, 0.18, 'sawtooth', 0.36);
+                break;
+            case 'buzzer':
+            default:
+                if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
+                playWebBeepTone(150, 0.35, 'sawtooth');
+                break;
+        }
+    };
+
     const themeBackgrounds = {
         'default': "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')",
         'neon': "url('https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=1920&q=80')",
@@ -863,6 +1253,7 @@
         { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual. Mendeteksi secara otomatis ekspedisi J&T, SPX, JNE, dan Lazada serta memvalidasi nomor resi yang duplikat.", keywords: "scan, resi, j&t, shopee, lazada, ganda, kamera" },
         { title: "Analisis AI Logistik", location: "Menu 'Scanner' (Bagian Atas)", desc: "Menganalisis performa data logistik pengiriman hari ini menggunakan kecerdasan buatan, lengkap dengan dukungan Text-To-Speech (dibacakan otomatis).", keywords: "ai, analisis, suara, grafik, diagram" },
         { title: "Manajemen Resi Cancel", location: "Menu 'Scanner' (Blocklist)", desc: "Menambahkan daftar nomor resi cancel atau blacklist agar sistem memberikan peringatan keras saat resi tersebut tidak sengaja terpindai.", keywords: "cancel, blacklist, blokir, peringatan" },
+        { title: "Jeda Scan & Suara Kustom", location: "Menu 'Atur'", desc: "Mengatur kecepatan jeda antar scan kamera (Slow, Medium, Fast, Very Fast) serta memilih nada beep, upload audio sendiri, teks voice kustom, dan karakter suara (Perempuan/Laki-laki/Anak Kecil).", keywords: "jeda, kecepatan, suara, beep, voice, custom" },
         { title: "Kustomisasi Tema", location: "Menu 'Sistem'", desc: "Mengatur visual aplikasi, warna aksen, dan background latar belakang secara personal.", keywords: "tema, warna, background, ganti tampilan" }
     ];
 
@@ -1108,13 +1499,14 @@
                     overlayTitle.innerText = "✅ " + decodedText;
                     overlayTitle.style.color = "#10b981";
                 }
+                const delayMs = (SCAN_SPEED_MODES[scanSpeedMode] || SCAN_SPEED_MODES.medium).ms;
                 setTimeout(() => { 
                     if (overlayTitle) {
                         overlayTitle.innerText = "📷 Menunggu resi selanjutnya...";
                         overlayTitle.style.color = "var(--accent-blue)";
                     }
                     isProcessingScan = false; 
-                }, 1500);
+                }, delayMs);
             } else {
                 window.closeScanner();
             }
@@ -1334,46 +1726,34 @@
     };
 
     // --- NOTIFIKASI SUARA (JEMBATAN NATIVE KOTLIN + FALLBACK WEB AUDIO) ---
-    const playSuccessBeep = () => {
-        if (window.AndroidNative) { window.AndroidNative.beepSuccess(); return; }
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, ctx.currentTime); 
-            gain.gain.setValueAtTime(0.15, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(); osc.stop(ctx.currentTime + 0.15);
-        } catch (e) {}
-    };
-
-    const playErrorBeep = () => {
-        if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sawtooth'; 
-            osc.frequency.setValueAtTime(140, ctx.currentTime); 
-            gain.gain.setValueAtTime(0.15, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(); osc.stop(ctx.currentTime + 0.35);
-        } catch (e) {}
-    };
+    const playSuccessBeep = () => playToneByPreset('success');
+    const playDuplicateBeep = () => playToneByPreset('duplicate');
+    const playErrorBeep = () => playToneByPreset('invalid');
+    const playCancelBeep = () => playToneByPreset('cancel');
 
     const playWarningBeep = () => {
         if (window.AndroidNative) { window.AndroidNative.beepWarning(); return; }
-        playErrorBeep();
+        playToneByPreset('duplicate');
     };
 
-    const voice = (t) => { 
-        if (window.AndroidNative) { window.AndroidNative.speak(t); return; }
-        const u = new SpeechSynthesisUtterance(t); 
-        u.lang = 'id-ID'; 
-        window.speechSynthesis.speak(u); 
+    const voice = (t) => {
+        const vp = getVoiceParams();
+        if (window.AndroidNative) {
+            if (typeof window.AndroidNative.speakWithStyle === 'function') {
+                window.AndroidNative.speakWithStyle(t, vp.pitch, vp.rate);
+            } else {
+                window.AndroidNative.speak(t);
+            }
+            return;
+        }
+        try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(t);
+            u.lang = 'id-ID';
+            u.pitch = vp.pitch;
+            u.rate = vp.rate;
+            window.speechSynthesis.speak(u);
+        } catch (e) {}
     };
     
     const getKurir = (r) => { 
@@ -1709,7 +2089,7 @@
 
         if (cancelledResi.includes(v.toUpperCase())) {
             const kurirCancel = getKurir(v.toUpperCase());
-            playErrorBeep(); voice('RESI CANCEL JANGAN DIKIRIM');
+            playCancelBeep(); voice(soundConfig.cancel.text || 'RESI CANCEL JANGAN DIKIRIM');
             scanInput.value = '';
             window.showAlert(`🚨 PERINGATAN KERAS! 🚨\n\nResi ${kurirCancel} (${v}) terdaftar sebagai pesanan CANCEL / DIBATALKAN.\n\nJANGAN DIKIRIM!`);
             return;
@@ -1717,7 +2097,7 @@
         
         const kurir = getKurir(v); 
         const toko = storeSelect ? storeSelect.value : '';
-        if (kurir === 'Other') { playErrorBeep(); voice('Format salah'); scanInput.value = ''; return; }
+        if (kurir === 'Other') { playErrorBeep(); voice(soundConfig.invalid.text || 'Format salah'); scanInput.value = ''; return; }
 
         let isValidLength = true; let errMsg = '';
         if (v.startsWith('SPX') && v.length !== 17) { isValidLength = false; errMsg = `Resi SPX harus 17 karakter (Saat ini: ${v.length}).`; }
@@ -1729,7 +2109,7 @@
             window.showAlert(`❌ Gagal Tersimpan: ${errMsg}`); return;
         }
 
-        if (data.find(i => i.resi === v)) { playErrorBeep(); voice('Duplikat'); scanInput.value = ''; return; }
+        if (data.find(i => i.resi === v)) { playDuplicateBeep(); voice(soundConfig.duplicate.text || 'Duplikat'); scanInput.value = ''; return; }
 
         const tokoUpper = toko.toUpperCase();
         let isJneShopeeWarning = false; 
@@ -1767,7 +2147,7 @@
             playWarningBeep(); voice('Pisahkan resi JNE');
             window.showAlert(`⚠️ RESI JNE BERHASIL TERSIMPAN ⚠️\n\nToko Shopee mendeteksi resi JNE (${v}). Harap PISAHKAN!`);
         } else {
-            playSuccessBeep(); voice('Berhasil'); 
+            playSuccessBeep(); voice(soundConfig.success.text || 'Berhasil'); 
         }
         scanInput.value = '';
     };
@@ -1931,6 +2311,8 @@
     window.onload = async () => { 
         loadLocalCache(); 
         window.applyRoleUI();
+        window.updateScanSpeedUI();
+        window.updateSoundUI();
         await initSupabaseSync();
         
         if (safeStorage.getItem('filterStoreChecked') === 'true' && filterCheckbox) filterCheckbox.checked = true;

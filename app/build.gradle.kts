@@ -11,14 +11,23 @@ android {
         applicationId = "com.gudang.scannerlite"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "12.2-Release"
+        versionCode = 1
+        versionName = "12.0-Assets"
+
+        externalNativeBuild {
+            cmake {
+                cppFlags += "-std=c++17"
+            }
+        }
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 
