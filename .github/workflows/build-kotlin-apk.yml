@@ -22,7 +22,7 @@ jobs:
       - name: 3. Setup Android SDK, CMake & NDK (untuk libscannercore.so)
         uses: android-actions/setup-android@v3
         with:
-          packages: 'tools platform-tools build-tools;34.0.0 platforms;android-34 cmake;3.22.1 ndk;25.2.9519653'
+          packages: 'platform-tools build-tools;34.0.0 platforms;android-34 cmake;3.22.1 ndk;25.2.9519653'
 
       - name: 4. Setup Gradle
         uses: gradle/actions/setup-gradle@v3
