@@ -271,22 +271,31 @@
         }
         .sound-controls {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             align-items: center;
             margin-bottom: 8px;
         }
         .sound-controls select {
             flex: 1;
-            padding: 10px 12px;
-            font-size: 13px;
+            padding: 10px 10px;
+            font-size: 12.5px;
         }
         .sound-test-btn {
             width: auto !important;
             margin-top: 0 !important;
-            padding: 10px 14px !important;
+            padding: 10px 12px !important;
             font-size: 12px !important;
             border-radius: 12px !important;
             background: var(--primary-gradient);
+            flex-shrink: 0;
+        }
+        .sound-stop-btn {
+            width: auto !important;
+            margin-top: 0 !important;
+            padding: 10px 12px !important;
+            font-size: 12px !important;
+            border-radius: 12px !important;
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
             flex-shrink: 0;
         }
         .custom-file-wrap {
@@ -702,9 +711,20 @@
             <button onclick="window.closeChangelog()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">✖ Tutup</button>
         </div>
         <div style="overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 16px;">
+            <!-- Versi 12.6 -->
+            <div style="border-left: 2px solid #22d3ee; padding-left: 15px;">
+                <div style="font-size: 11px; color: #22d3ee; font-weight: 700;">Versi Terbaru • v12.6 LITE</div>
+                <div style="font-weight: bold; font-size: 14px; color: white;">Fix Analisis AI, Tombol Stop Audio & Penyimpanan Permanen</div>
+                <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
+                    - ✨ <b>Perbaikan Analisis AI:</b> Upgrade endpoint ke <code>gemini-2.0-flash</code> lengkap dengan fallback analisis statistik lokal otomatis jika API sedang error/offline.<br>
+                    - ⏹ <b>Tombol Stop Audio:</b> Tambahan tombol Stop langsung di setiap baris pengaturan suara & tombol Stop Audio Global agar lagu/audio kustom yang sedang diputar bisa langsung diberhentikan.<br>
+                    - 💾 <b>Simpan Permanen Audio Kustom (IndexedDB):</b> Memindahkan penyimpanan file audio kustom dari <i>localStorage</i> (batas 5MB) ke <b>IndexedDB</b> agar audio tidak hilang saat aplikasi ditutup dari <i>recent apps</i>.
+                </div>
+            </div>
+
             <!-- Versi 12.5 -->
             <div style="border-left: 2px solid #10b981; padding-left: 15px;">
-                <div style="font-size: 11px; color: #34d399; font-weight: 700;">Versi Terbaru • v12.5 LITE</div>
+                <div style="font-size: 11px; color: #34d399; font-weight: 700;">v12.5 LITE</div>
                 <div style="font-weight: bold; font-size: 14px; color: white;">Voice Laki-laki Dewasa & Fix Volume Bluetooth</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
                     - 👨 <b>Karakter Voice Laki-laki Dewasa:</b> Penyesuaian nada (<i>pitch 0.55</i> & <i>rate 0.92</i>) agar suara terdengar lebih berat, tenang, dan natural seperti laki-laki dewasa.<br>
@@ -808,7 +828,7 @@
             <span class="small" style="margin-left:8px;">AI sedang menganalisis logistik...</span>
         </div>
         <div id="ai-container" style="display:none;">
-            <div style="height:200px; margin-top:15px;"><canvas id="performanceChart"></canvas></div>
+            <div style="height:220px; margin-top:15px;"><canvas id="performanceChart"></canvas></div>
             <div id="ai-result" style="margin:15px 0; padding:15px; background:rgba(255,255,255,0.05); border-radius:16px; font-size:14px; border-left:4px solid #a855f7; line-height:1.7;"></div>
             <button onclick="window.tutupAI()" style="background:transparent; color: #a855f7; font-size:12px;">✖ Tutup Analisis</button>
         </div>
@@ -944,9 +964,12 @@
     <!-- 3. Pengaturan Sound Beep, Custom Audio & Custom Voice Text -->
     <div class="box">
         <label>🔊 Pengaturan Sound, Custom Audio & Voice</label>
-        <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 0; margin-bottom: 14px;">
-            Pilih nada beep, unggah audio sendiri (.mp3/.wav/.ogg), atau ubah kalimat voice sesuai keinginan Anda (contoh: <i>Berhasil</i> diganti menjadi <i>Oh yeah</i>).
+        <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 0; margin-bottom: 12px;">
+            Pilih nada beep, unggah audio sendiri (.mp3/.wav/.ogg), atau ubah kalimat voice sesuai keinginan Anda. Audio kustom disimpan permanen di <b>IndexedDB</b> agar tetap ada walau aplikasi ditutup dari <i>recent apps</i>.
         </p>
+
+        <!-- Tombol Stop Audio Global -->
+        <button onclick="window.stopAllAudio()" class="red-btn" style="margin-top:0; margin-bottom:14px; padding:11px; font-size:13px;">⏹ Hentikan Semua Audio / Voice yang Sedang Diputar</button>
 
         <!-- Scan Berhasil -->
         <div class="sound-row">
@@ -960,6 +983,7 @@
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('success')">▶️ Tes</button>
+                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
             </div>
             <div class="custom-file-wrap">
                 <label class="custom-file-label">
@@ -983,6 +1007,7 @@
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('duplicate')">▶️ Tes</button>
+                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
             </div>
             <div class="custom-file-wrap">
                 <label class="custom-file-label">
@@ -1006,6 +1031,7 @@
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('error')">▶️ Tes</button>
+                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
             </div>
             <div class="custom-file-wrap">
                 <label class="custom-file-label">
@@ -1029,6 +1055,7 @@
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('cancel')">▶️ Tes</button>
+                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
             </div>
             <div class="custom-file-wrap">
                 <label class="custom-file-label">
@@ -1101,7 +1128,7 @@
 
     <div class="box" style="text-align:center;">
         <p class="small" style="color:var(--accent-blue); font-weight:800;">STATUS KONEKSI CLOUD: <span id="sync-status">MEMERIKSA...</span></p>
-        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.5 LITE Supabase (Lihat Pembaruan)</p>
+        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.6 LITE Supabase (Lihat Pembaruan)</p>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:20px 0;">
         <p class="small" style="margin-top:20px; opacity:0.6;">© 2026 Fraschze - noob_permanetly</p>
     </div>
@@ -1118,6 +1145,65 @@
             memStorage[k] = String(v);
             try { localStorage.setItem(k, String(v)); } catch (e) {}
         }
+    };
+
+    // --- INDEXEDDB HELPER UNTUK PENYIMPANAN PERMANEN CUSTOM AUDIO ---
+    const AUDIO_DB_NAME = 'ScannerAudioDB';
+    const AUDIO_STORE_NAME = 'custom_audio';
+
+    const openAudioDB = () => new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB tidak didukung'));
+        const req = indexedDB.open(AUDIO_DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+                db.createObjectStore(AUDIO_STORE_NAME);
+            }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+    });
+
+    const saveAudioToDB = async (key, dataUrl, fileName) => {
+        try {
+            const db = await openAudioDB();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+                tx.objectStore(AUDIO_STORE_NAME).put({ dataUrl, fileName }, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+            return true;
+        } catch (e) {
+            console.warn('Gagal simpan audio ke IndexedDB:', e);
+            return false;
+        }
+    };
+
+    const getAudioFromDB = async (key) => {
+        try {
+            const db = await openAudioDB();
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
+                const req = tx.objectStore(AUDIO_STORE_NAME).get(key);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        } catch (e) {
+            return null;
+        }
+    };
+
+    const clearAudioDB = async () => {
+        try {
+            const db = await openAudioDB();
+            await new Promise((resolve) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+                tx.objectStore(AUDIO_STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+            });
+        } catch (e) {}
     };
 
     // --- KONFIGURASI SUPABASE ---
@@ -1172,11 +1258,22 @@
     // --- PENGATURAN SOUND, CUSTOM AUDIO & VOICE ---
     const defaultSoundSettings = {
         voiceChar: 'female',
-        success: { beep: 'ting', text: 'Berhasil', customAudio: null, customName: '' },
-        duplicate: { beep: 'buzz', text: 'Duplikat', customAudio: null, customName: '' },
-        error: { beep: 'error_buzz', text: 'Format salah', customAudio: null, customName: '' },
-        cancel: { beep: 'alarm', text: 'Resi cancel jangan dikirim', customAudio: null, customName: '' }
+        success: { beep: 'ting', text: 'Berhasil', customName: '' },
+        duplicate: { beep: 'buzz', text: 'Duplikat', customName: '' },
+        error: { beep: 'error_buzz', text: 'Format salah', customName: '' },
+        cancel: { beep: 'alarm', text: 'Resi cancel jangan dikirim', customName: '' }
     };
+
+    // Cache audio dataUrl di memori agar pemutaran instan tanpa lag (diisi dari IndexedDB)
+    const customAudioCache = {
+        success: null,
+        duplicate: null,
+        error: null,
+        cancel: null
+    };
+
+    // Objek pemutar audio aktif agar bisa dihentikan kapan saja
+    let currentCustomAudio = null;
 
     let soundSettings = JSON.parse(JSON.stringify(defaultSoundSettings));
     try {
@@ -1194,8 +1291,28 @@
         }
     } catch (e) {}
 
+    // Simpan metadata ringan saja ke localStorage (tidak melebihi limit 5MB)
     const saveSoundSettings = () => {
-        safeStorage.setItem('soundSettings', JSON.stringify(soundSettings));
+        const metaOnly = {
+            voiceChar: soundSettings.voiceChar,
+            success: { beep: soundSettings.success.beep, text: soundSettings.success.text, customName: soundSettings.success.customName || '' },
+            duplicate: { beep: soundSettings.duplicate.beep, text: soundSettings.duplicate.text, customName: soundSettings.duplicate.customName || '' },
+            error: { beep: soundSettings.error.beep, text: soundSettings.error.text, customName: soundSettings.error.customName || '' },
+            cancel: { beep: soundSettings.cancel.beep, text: soundSettings.cancel.text, customName: soundSettings.cancel.customName || '' }
+        };
+        safeStorage.setItem('soundSettings', JSON.stringify(metaOnly));
+    };
+
+    // Muat ulang file audio kustom dari IndexedDB saat aplikasi dibuka
+    const loadAllCustomAudiosFromDB = async () => {
+        for (const type of ['success', 'duplicate', 'error', 'cancel']) {
+            const saved = await getAudioFromDB(type);
+            if (saved && saved.dataUrl) {
+                customAudioCache[type] = saved.dataUrl;
+                if (saved.fileName) soundSettings[type].customName = saved.fileName;
+            }
+        }
+        window.applySoundSettingsUI();
     };
 
     window.applySoundSettingsUI = () => {
@@ -1210,6 +1327,19 @@
             if (inp) inp.value = soundSettings[type].text;
             if (nm) nm.innerText = soundSettings[type].customName ? `✓ ${soundSettings[type].customName}` : '';
         });
+    };
+
+    window.stopAllAudio = () => {
+        if (currentCustomAudio) {
+            try {
+                currentCustomAudio.pause();
+                currentCustomAudio.currentTime = 0;
+            } catch (e) {}
+            currentCustomAudio = null;
+        }
+        try {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+        } catch (e) {}
     };
 
     window.setVoiceCharacter = (char) => {
@@ -1232,22 +1362,31 @@
         const file = inputEl.files && inputEl.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
-            soundSettings[type].customAudio = ev.target.result;
+        reader.onload = async (ev) => {
+            const dataUrl = ev.target.result;
+            customAudioCache[type] = dataUrl;
             soundSettings[type].customName = file.name;
             soundSettings[type].beep = 'custom';
+            await saveAudioToDB(type, dataUrl, file.name);
             saveSoundSettings();
             window.applySoundSettingsUI();
-            window.showAlert(`Audio kustom "${file.name}" berhasil disimpan untuk ${type}!`);
+            inputEl.value = '';
+            window.showAlert(`Audio kustom "${file.name}" berhasil disimpan permanen untuk ${type}!`);
         };
         reader.readAsDataURL(file);
     };
 
-    window.resetSoundSettings = () => {
+    window.resetSoundSettings = async () => {
+        window.stopAllAudio();
         soundSettings = JSON.parse(JSON.stringify(defaultSoundSettings));
+        customAudioCache.success = null;
+        customAudioCache.duplicate = null;
+        customAudioCache.error = null;
+        customAudioCache.cancel = null;
+        await clearAudioDB();
         saveSoundSettings();
         window.applySoundSettingsUI();
-        window.showAlert("Pengaturan suara telah dikembalikan ke default!");
+        window.showAlert("Pengaturan suara & audio kustom telah dikembalikan ke default!");
     };
 
     const playTone = (freq, duration, type = 'sine', delay = 0) => {
@@ -1268,10 +1407,12 @@
     const playBeepByType = (category) => {
         const cfg = soundSettings[category] || defaultSoundSettings.success;
         if (cfg.beep === 'mute') return;
-        if (cfg.beep === 'custom' && cfg.customAudio) {
+        if (cfg.beep === 'custom' && customAudioCache[category]) {
+            window.stopAllAudio();
             try {
-                const audio = new Audio(cfg.customAudio);
-                audio.play().catch(() => {});
+                currentCustomAudio = new Audio(customAudioCache[category]);
+                currentCustomAudio.onended = () => { currentCustomAudio = null; };
+                currentCustomAudio.play().catch(() => {});
                 return;
             } catch (e) {}
         }
@@ -1368,8 +1509,8 @@
 
     const userGuideData = [
         { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual. Mendeteksi secara otomatis ekspedisi J&T, SPX, JNE, dan Lazada serta memvalidasi nomor resi yang duplikat.", keywords: "scan, resi, j&t, shopee, lazada, ganda, kamera" },
-        { title: "Jeda Scan & Pengaturan Suara", location: "Menu 'Atur'", desc: "Atur kecepatan jeda scan kamera (Slow/Medium/Fast/Very Fast), pilih nada beep, unggah audio kustom, ubah teks voice, serta pilih karakter suara (Perempuan, Laki-laki Dewasa, Anak Kecil).", keywords: "jeda, speed, suara, beep, voice, custom audio" },
-        { title: "Analisis AI Logistik", location: "Menu 'Scanner' (Bagian Atas)", desc: "Menganalisis performa data logistik pengiriman hari ini menggunakan kecerdasan buatan, lengkap dengan dukungan Text-To-Speech (dibacakan otomatis).", keywords: "ai, analisis, suara, grafik, diagram" },
+        { title: "Jeda Scan & Pengaturan Suara", location: "Menu 'Atur'", desc: "Atur kecepatan jeda scan kamera (Slow/Medium/Fast/Very Fast), pilih nada beep, unggah audio kustom (disimpan permanen di IndexedDB), tombol Stop Audio, ubah teks voice, serta pilih karakter suara (Perempuan, Laki-laki Dewasa, Anak Kecil).", keywords: "jeda, speed, suara, beep, voice, custom audio, stop" },
+        { title: "Analisis AI Logistik", location: "Menu 'Scanner' (Bagian Atas)", desc: "Menganalisis performa data logistik pengiriman hari ini menggunakan kecerdasan buatan (Gemini 2.0 Flash) dengan fallback analisis statistik lokal otomatis, lengkap dengan dukungan Text-To-Speech.", keywords: "ai, analisis, suara, grafik, diagram" },
         { title: "Manajemen Resi Cancel", location: "Menu 'Scanner' (Blocklist)", desc: "Menambahkan daftar nomor resi cancel atau blacklist agar sistem memberikan peringatan keras saat resi tersebut tidak sengaja terpindai.", keywords: "cancel, blacklist, blokir, peringatan" },
         { title: "Kustomisasi Tema", location: "Menu 'Sistem'", desc: "Mengatur visual aplikasi, warna aksen, dan background latar belakang secara personal.", keywords: "tema, warna, background, ganti tampilan" }
     ];
@@ -2146,35 +2287,88 @@
         container.innerHTML = html;
     };
 
+    // --- ANALISIS DATA AI (GEMINI 2.0 FLASH + FALLBACK LOKAL OTOMATIS) ---
     window.analisisAI = async () => {
         const startOfDay = new Date().setHours(0,0,0,0);
         const todayData = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
         if (!todayData.length) return window.showAlert("Tidak ada data logistik pengiriman hari ini untuk dianalisis.");
+
         document.getElementById('ai-loading').style.display = 'block';
         document.getElementById('ai-container').style.display = 'none';
-        const stats = {}; todayData.forEach(i => stats[i.toko] = (stats[i.toko] || 0) + 1);
-        const prompt = `Buatkan ringkasan singkat dan masukan sederhana untuk data logistik pengiriman gudang hari ini: ${JSON.stringify(stats)}. Gunakan poin-poin simpel.`;
+
+        const stats = {};
+        const kurirStats = {};
+        todayData.forEach(i => {
+            stats[i.toko] = (stats[i.toko] || 0) + 1;
+            kurirStats[i.kurir] = (kurirStats[i.kurir] || 0) + 1;
+        });
+
+        const sortedStores = Object.entries(stats).sort((a, b) => b[1] - a[1]);
+        const sortedKurir = Object.entries(kurirStats).sort((a, b) => b[1] - a[1]);
+        const topStore = sortedStores[0];
+        const topKurir = sortedKurir[0];
+
+        const buildLocalSummary = (note = '') => {
+            let txt = `**📊 Ringkasan Pengiriman Hari Ini**\n`;
+            txt += `• Total resi terscan: **${todayData.length} paket** dari **${sortedStores.length} toko**.\n`;
+            if (topStore) txt += `• Toko paling ramai: **${topStore[0]}** (${topStore[1]} paket).\n`;
+            if (topKurir) txt += `• Ekspedisi terbanyak: **${topKurir[0]}** (${topKurir[1]} paket).\n`;
+            txt += `• Distribusi kurir: ${sortedKurir.map(k => `${k[0]} (${k[1]})`).join(', ')}.\n`;
+            txt += `• Saran: Pastikan paket untuk **${topKurir ? topKurir[0] : 'ekspedisi utama'}** sudah dipisahkan lebih awal agar pickup kurir cepat selesai.`;
+            if (note) txt += `\n\n<span style="font-size:11px; color:#94a3b8;"><i>(${note})</i></span>`;
+            return txt;
+        };
+
+        let resultText = '';
         try {
-            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + apiKey, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+            const prompt = `Buatkan ringkasan singkat dan masukan praktis untuk data logistik pengiriman gudang hari ini. Data per toko: ${JSON.stringify(stats)}. Data per kurir: ${JSON.stringify(kurirStats)}. Gunakan poin-poin singkat bahasa Indonesia.`;
+            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + apiKey, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
             });
             const res = await response.json();
-            const resultText = res.candidates?.[0]?.content?.parts?.[0]?.text || "Analisis selesai.";
-            document.getElementById('ai-loading').style.display = 'none';
-            document.getElementById('ai-container').style.display = 'block';
-            document.getElementById('ai-result').innerHTML = resultText.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
-            if (performanceChart) performanceChart.destroy();
-            const labels = Object.keys(stats);
-            performanceChart = new Chart(document.getElementById('performanceChart').getContext('2d'), {
-                type: 'bar',
-                data: { labels, datasets: [{ label: 'Pengiriman', data: labels.map(l => stats[l]), backgroundColor: 'rgba(59, 130, 246, 0.7)' }] },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
+            if (!response.ok || res.error) {
+                throw new Error(res.error?.message || `HTTP ${response.status}`);
+            }
+            resultText = res.candidates?.[0]?.content?.parts?.[0]?.text || buildLocalSummary();
         } catch (err) {
-            document.getElementById('ai-loading').style.display = 'none';
-            window.showAlert("Gagal memanggil AI: " + err.message);
+            console.warn("AI API fallback ke analisis lokal:", err);
+            resultText = buildLocalSummary("Analisis lokal otomatis — API Gemini tidak tersedia saat ini");
         }
+
+        document.getElementById('ai-loading').style.display = 'none';
+        document.getElementById('ai-container').style.display = 'block';
+        document.getElementById('ai-result').innerHTML = resultText
+            .replace(/\n/g, '<br>')
+            .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+
+        if (performanceChart) performanceChart.destroy();
+        const labels = sortedStores.map(s => s[0]);
+        const values = sortedStores.map(s => s[1]);
+        performanceChart = new Chart(document.getElementById('performanceChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Paket Terkirim',
+                    data: values,
+                    backgroundColor: 'rgba(168, 85, 247, 0.75)',
+                    borderColor: 'rgba(192, 132, 252, 1)',
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#e2e8f0' } } },
+                scales: {
+                    x: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { beginAtZero: true, ticks: { color: '#cbd5e1', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.08)' } }
+                }
+            }
+        });
     };
 
     window.toggleSuarakan = () => {
@@ -2229,6 +2423,7 @@
         loadLocalCache(); 
         window.applyScanDelayUI();
         window.applySoundSettingsUI();
+        await loadAllCustomAudiosFromDB();
         window.applyRoleUI();
         await initSupabaseSync();
         if (safeStorage.getItem('filterStoreChecked') === 'true' && filterCheckbox) filterCheckbox.checked = true;
