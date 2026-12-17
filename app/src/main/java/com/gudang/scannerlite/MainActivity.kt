@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity() {
         // Pastikan tombol volume HP mengontrol volume Media/Suara Aplikasi
         volumeControlStream = AudioManager.STREAM_MUSIC
 
-        // Inisialisasi ToneGenerator pada STREAM_MUSIC dengan volume 100% (Maksimal)
+        // Inisialisasi ToneGenerator pada STREAM_MUSIC mengikuti volume HP/Bluetooth
         toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
 
         // Inisialisasi Text-To-Speech Bahasa Indonesia
@@ -156,24 +156,12 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    // Class Jembatan untuk Suara Voice & Beep Maksimal
+    // Class Jembatan untuk Suara Voice & Beep (mengikuti volume manual HP / Bluetooth)
     inner class AndroidAudioBridge(private val context: Context) {
-
-        private fun maximizeMediaVolumeIfLow() {
-            try {
-                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                if (currentVol < (maxVol * 0.8)) {
-                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (maxVol * 0.9).toInt(), 0)
-                }
-            } catch (_: Exception) {}
-        }
 
         @JavascriptInterface
         fun speak(text: String) {
             runOnUiThread {
-                maximizeMediaVolumeIfLow()
                 val params = Bundle().apply {
                     putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
                 }
@@ -186,7 +174,6 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun speakWithStyle(text: String, pitch: Float, rate: Float) {
             runOnUiThread {
-                maximizeMediaVolumeIfLow()
                 val params = Bundle().apply {
                     putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
                 }
@@ -199,7 +186,6 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun beepSuccess() {
             runOnUiThread {
-                maximizeMediaVolumeIfLow()
                 toneGen?.startTone(ToneGenerator.TONE_PROP_ACK, 180)
             }
         }
@@ -207,7 +193,6 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun beepError() {
             runOnUiThread {
-                maximizeMediaVolumeIfLow()
                 toneGen?.startTone(ToneGenerator.TONE_SUP_ERROR, 400)
             }
         }
@@ -215,7 +200,6 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun beepWarning() {
             runOnUiThread {
-                maximizeMediaVolumeIfLow()
                 toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP2, 300)
             }
         }
