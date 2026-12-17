@@ -711,9 +711,18 @@
             <button onclick="window.closeChangelog()" style="width:auto; padding:8px 15px; margin:0; background:rgba(255,255,255,0.1); border-radius: 10px; border:none; font-size:13px; color:white; cursor:pointer;">✖ Tutup</button>
         </div>
         <div style="overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 16px;">
-            <!-- Versi 12.6 -->
+            <!-- Versi 12.6.1 -->
             <div style="border-left: 2px solid #22d3ee; padding-left: 15px;">
-                <div style="font-size: 11px; color: #22d3ee; font-weight: 700;">Versi Terbaru • v12.6 LITE</div>
+                <div style="font-size: 11px; color: #22d3ee; font-weight: 700;">Versi Terbaru • v12.6.1 LITE</div>
+                <div style="font-weight: bold; font-size: 14px; color: white;">Kombinasi Beep + Audio Kustom</div>
+                <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
+                    - 🔔 <b>Kombinasi Beep + Audio Kustom:</b> Tambahan opsi untuk memutar nada beep terlebih dahulu lalu langsung diikuti audio kustom yang sudah diunggah (tersedia untuk <i>Berhasil, Duplikat, Tidak Terbaca,</i> dan <i>Cancel</i>).
+                </div>
+            </div>
+
+            <!-- Versi 12.6 -->
+            <div style="border-left: 2px solid #06b6d4; padding-left: 15px;">
+                <div style="font-size: 11px; color: #67e8f9; font-weight: 700;">v12.6 LITE</div>
                 <div style="font-weight: bold; font-size: 14px; color: white;">Fix Analisis AI, Tombol Stop Audio & Penyimpanan Permanen</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
                     - ✨ <b>Perbaikan Analisis AI:</b> Upgrade endpoint ke <code>gemini-2.0-flash</code> lengkap dengan fallback analisis statistik lokal otomatis jika API sedang error/offline.<br>
@@ -965,7 +974,7 @@
     <div class="box">
         <label>🔊 Pengaturan Sound, Custom Audio & Voice</label>
         <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 0; margin-bottom: 12px;">
-            Pilih nada beep, unggah audio sendiri (.mp3/.wav/.ogg), atau ubah kalimat voice sesuai keinginan Anda. Audio kustom disimpan permanen di <b>IndexedDB</b> agar tetap ada walau aplikasi ditutup dari <i>recent apps</i>.
+            Pilih nada beep, unggah audio sendiri (.mp3/.wav/.ogg), gunakan kombinasi <b>Beep + Audio Kustom</b>, atau ubah kalimat voice sesuai keinginan Anda. Audio kustom disimpan permanen di <b>IndexedDB</b> agar tetap ada walau aplikasi ditutup dari <i>recent apps</i>.
         </p>
 
         <!-- Tombol Stop Audio Global -->
@@ -979,7 +988,8 @@
                     <option value="ting">Ting Tinggi (Default)</option>
                     <option value="double">Beep Ganda Cepat</option>
                     <option value="chime">Chime Lembut</option>
-                    <option value="custom">Audio Kustom (Upload)</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('success')">▶️ Tes</button>
@@ -1003,7 +1013,8 @@
                     <option value="buzz">Buzz Rendah (Default)</option>
                     <option value="double_low">Tet-Tet Ganda</option>
                     <option value="siren">Sirine Singkat</option>
-                    <option value="custom">Audio Kustom (Upload)</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('duplicate')">▶️ Tes</button>
@@ -1027,7 +1038,8 @@
                     <option value="error_buzz">Error Buzz (Default)</option>
                     <option value="descending">Nada Turun</option>
                     <option value="triple">Beep 3x Cepat</option>
-                    <option value="custom">Audio Kustom (Upload)</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('error')">▶️ Tes</button>
@@ -1051,7 +1063,8 @@
                     <option value="alarm">Alarm Keras (Default)</option>
                     <option value="siren_long">Sirine Panjang</option>
                     <option value="error_buzz">Error Buzz</option>
-                    <option value="custom">Audio Kustom (Upload)</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
                     <option value="mute">Tanpa Beep (Voice Saja)</option>
                 </select>
                 <button class="sound-test-btn" onclick="window.testSound('cancel')">▶️ Tes</button>
@@ -1128,7 +1141,7 @@
 
     <div class="box" style="text-align:center;">
         <p class="small" style="color:var(--accent-blue); font-weight:800;">STATUS KONEKSI CLOUD: <span id="sync-status">MEMERIKSA...</span></p>
-        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.6 LITE Supabase (Lihat Pembaruan)</p>
+        <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.6.1 LITE Supabase (Lihat Pembaruan)</p>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:20px 0;">
         <p class="small" style="margin-top:20px; opacity:0.6;">© 2026 Fraschze - noob_permanetly</p>
     </div>
@@ -1272,8 +1285,9 @@
         cancel: null
     };
 
-    // Objek pemutar audio aktif agar bisa dihentikan kapan saja
+    // Objek pemutar audio aktif & timer kombinasi beep+audio agar bisa dihentikan kapan saja
     let currentCustomAudio = null;
+    let customAudioDelayTimer = null;
 
     let soundSettings = JSON.parse(JSON.stringify(defaultSoundSettings));
     try {
@@ -1330,6 +1344,10 @@
     };
 
     window.stopAllAudio = () => {
+        if (customAudioDelayTimer) {
+            clearTimeout(customAudioDelayTimer);
+            customAudioDelayTimer = null;
+        }
         if (currentCustomAudio) {
             try {
                 currentCustomAudio.pause();
@@ -1366,12 +1384,14 @@
             const dataUrl = ev.target.result;
             customAudioCache[type] = dataUrl;
             soundSettings[type].customName = file.name;
-            soundSettings[type].beep = 'custom';
+            if (soundSettings[type].beep !== 'beep_custom') {
+                soundSettings[type].beep = 'beep_custom';
+            }
             await saveAudioToDB(type, dataUrl, file.name);
             saveSoundSettings();
             window.applySoundSettingsUI();
             inputEl.value = '';
-            window.showAlert(`Audio kustom "${file.name}" berhasil disimpan permanen untuk ${type}!`);
+            window.showAlert(`Audio kustom "${file.name}" berhasil disimpan permanen untuk ${type}! (Mode: Beep + Audio Kustom)`);
         };
         reader.readAsDataURL(file);
     };
@@ -1404,17 +1424,52 @@
         } catch (e) {}
     };
 
+    const playDefaultBeepForCategory = (category) => {
+        if (category === 'success') {
+            if (window.AndroidNative) { window.AndroidNative.beepSuccess(); return; }
+            playTone(880, 0.16, 'sine');
+        } else if (category === 'duplicate') {
+            if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
+            playTone(150, 0.25, 'sawtooth');
+        } else if (category === 'error') {
+            if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
+            playTone(140, 0.28, 'sawtooth');
+        } else if (category === 'cancel') {
+            playTone(700, 0.12, 'sawtooth', 0);
+            playTone(350, 0.14, 'sawtooth', 0.13);
+        } else {
+            playTone(880, 0.15, 'sine');
+        }
+    };
+
+    const playCustomAudioFile = (category) => {
+        if (!customAudioCache[category]) return;
+        try {
+            currentCustomAudio = new Audio(customAudioCache[category]);
+            currentCustomAudio.onended = () => { currentCustomAudio = null; };
+            currentCustomAudio.play().catch(() => {});
+        } catch (e) {}
+    };
+
     const playBeepByType = (category) => {
         const cfg = soundSettings[category] || defaultSoundSettings.success;
         if (cfg.beep === 'mute') return;
         if (cfg.beep === 'custom' && customAudioCache[category]) {
             window.stopAllAudio();
-            try {
-                currentCustomAudio = new Audio(customAudioCache[category]);
-                currentCustomAudio.onended = () => { currentCustomAudio = null; };
-                currentCustomAudio.play().catch(() => {});
-                return;
-            } catch (e) {}
+            playCustomAudioFile(category);
+            return;
+        }
+        if (cfg.beep === 'beep_custom') {
+            window.stopAllAudio();
+            playDefaultBeepForCategory(category);
+            if (customAudioCache[category]) {
+                const delayMs = category === 'cancel' ? 300 : 220;
+                customAudioDelayTimer = setTimeout(() => {
+                    playCustomAudioFile(category);
+                    customAudioDelayTimer = null;
+                }, delayMs);
+            }
+            return;
         }
         switch (cfg.beep) {
             case 'ting':
@@ -1461,7 +1516,8 @@
 
     const triggerScanFeedback = (category) => {
         playBeepByType(category);
-        const txt = (soundSettings[category] && soundSettings[category].text) ? soundSettings[category].text.trim() : '';
+        const cfg = soundSettings[category] || defaultSoundSettings.success;
+        const txt = cfg.text ? cfg.text.trim() : '';
         if (txt) voice(txt);
     };
 
@@ -1509,7 +1565,7 @@
 
     const userGuideData = [
         { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual. Mendeteksi secara otomatis ekspedisi J&T, SPX, JNE, dan Lazada serta memvalidasi nomor resi yang duplikat.", keywords: "scan, resi, j&t, shopee, lazada, ganda, kamera" },
-        { title: "Jeda Scan & Pengaturan Suara", location: "Menu 'Atur'", desc: "Atur kecepatan jeda scan kamera (Slow/Medium/Fast/Very Fast), pilih nada beep, unggah audio kustom (disimpan permanen di IndexedDB), tombol Stop Audio, ubah teks voice, serta pilih karakter suara (Perempuan, Laki-laki Dewasa, Anak Kecil).", keywords: "jeda, speed, suara, beep, voice, custom audio, stop" },
+        { title: "Jeda Scan & Pengaturan Suara", location: "Menu 'Atur'", desc: "Atur kecepatan jeda scan kamera (Slow/Medium/Fast/Very Fast), pilih nada beep, unggah audio kustom (disimpan permanen di IndexedDB), mode kombinasi Beep + Audio Kustom, tombol Stop Audio, ubah teks voice, serta pilih karakter suara (Perempuan, Laki-laki Dewasa, Anak Kecil).", keywords: "jeda, speed, suara, beep, voice, custom audio, kombinasi, stop" },
         { title: "Analisis AI Logistik", location: "Menu 'Scanner' (Bagian Atas)", desc: "Menganalisis performa data logistik pengiriman hari ini menggunakan kecerdasan buatan (Gemini 2.0 Flash) dengan fallback analisis statistik lokal otomatis, lengkap dengan dukungan Text-To-Speech.", keywords: "ai, analisis, suara, grafik, diagram" },
         { title: "Manajemen Resi Cancel", location: "Menu 'Scanner' (Blocklist)", desc: "Menambahkan daftar nomor resi cancel atau blacklist agar sistem memberikan peringatan keras saat resi tersebut tidak sengaja terpindai.", keywords: "cancel, blacklist, blokir, peringatan" },
         { title: "Kustomisasi Tema", location: "Menu 'Sistem'", desc: "Mengatur visual aplikasi, warna aksen, dan background latar belakang secara personal.", keywords: "tema, warna, background, ganti tampilan" }
