@@ -111,33 +111,31 @@ jobs:
             exit 0
           fi
 
-          # Ambil config lama agar tidak tertimpa/hilang
-          RESPONSE=$(curl -s "$SUPABASE_URL/rest/v1/settings?id=eq.main&select=config" \
-            -H "apikey: $SUPABASE_KEY")
-
-          echo "Respons GET Supabase: $RESPONSE"
+          # Ambil config lama ke file agar tidak terkena batas panjang argumen (customBgBase64)
+          curl -s "$SUPABASE_URL/rest/v1/settings?id=eq.main&select=config" \
+            -H "apikey: $SUPABASE_KEY" > /tmp/supa_get.json
 
           # Pastikan respons adalah array JSON, bukan error object
-          if ! echo "$RESPONSE" | jq -e 'type == "array"' > /dev/null 2>&1; then
-            echo "Gagal mengambil config dari Supabase! Cek kembali SUPABASE_SERVICE_ROLE_KEY."
+          if ! jq -e 'type == "array"' /tmp/supa_get.json > /dev/null 2>&1; then
+            echo "Gagal mengambil config dari Supabase:"
+            cat /tmp/supa_get.json
             exit 1
           fi
 
-          CURRENT_CONFIG=$(echo "$RESPONSE" | jq -r '.[0].config // {}')
-
-          # Gabungkan field versi terbaru ke config lama
-          NEW_CONFIG=$(echo "$CURRENT_CONFIG" | jq \
+          # Gabungkan field versi terbaru ke config lama dan simpan sebagai payload file
+          jq \
             --arg ver "$AUTO_VER" \
             --arg url "https://github.com/AIV-97/scan/releases/latest/download/Scanner-Gudang-Lite-Release.apk" \
             --arg notes "Pembaruan otomatis build #${{ github.run_number }}" \
-            '. + {latestVersion: $ver, downloadUrl: $url, updateNotes: $notes}')
+            '{config: ((.[0].config // {}) + {latestVersion: $ver, downloadUrl: $url, updateNotes: $notes})}' \
+            /tmp/supa_get.json > /tmp/supa_payload.json
 
-          # Kirim balik ke Supabase
+          # Kirim balik ke Supabase dari file payload (@/tmp/supa_payload.json)
           HTTP_CODE=$(curl -s -o /tmp/supa_patch.txt -w "%{http_code}" -X PATCH "$SUPABASE_URL/rest/v1/settings?id=eq.main" \
             -H "apikey: $SUPABASE_KEY" \
             -H "Content-Type: application/json" \
             -H "Prefer: return=minimal" \
-            -d "{\"config\": $NEW_CONFIG}")
+            --data-binary @/tmp/supa_payload.json)
 
           echo "HTTP Status PATCH: $HTTP_CODE"
           cat /tmp/supa_patch.txt
