@@ -713,6 +713,36 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+        .hpp-size-pills {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+        .hpp-size-pill {
+            width: 100%;
+            margin: 0;
+            padding: 12px 4px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text-dim);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+        .hpp-size-pill:hover {
+            transform: none;
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+        }
+        .hpp-size-pill.active {
+            background: var(--primary-gradient);
+            border-color: rgba(255, 255, 255, 0.35);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+        }
     </style>
 </head>
 <body>
@@ -1053,7 +1083,15 @@
             </div>
             <div>
                 <label for="hpp-size-select">Size</label>
-                <select id="hpp-size-select">
+                <div class="hpp-size-pills" id="hpp-size-pills">
+                    <button type="button" class="hpp-size-pill active" data-size="S">S</button>
+                    <button type="button" class="hpp-size-pill" data-size="M">M</button>
+                    <button type="button" class="hpp-size-pill" data-size="L">L</button>
+                    <button type="button" class="hpp-size-pill" data-size="XL">XL</button>
+                    <button type="button" class="hpp-size-pill" data-size="2XL">2XL</button>
+                    <button type="button" class="hpp-size-pill" data-size="3XL">3XL</button>
+                </div>
+                <select id="hpp-size-select" style="display:none;">
                     <option value="S">S</option>
                     <option value="M">M</option>
                     <option value="L">L</option>
@@ -2534,6 +2572,16 @@
             else { renderList(''); dropdown.style.display = 'block'; prodInput.focus(); }
         });
         document.addEventListener('click', (e) => { if (combobox && !combobox.contains(e.target)) dropdown.style.display = 'none'; });
+
+        const sizePills = document.querySelectorAll('#hpp-size-pills .hpp-size-pill');
+        sizePills.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selectedSize = btn.getAttribute('data-size');
+                sizeEl.value = selectedSize;
+                sizePills.forEach(b => b.classList.toggle('active', b === btn));
+                updateAll();
+            });
+        });
 
         sizeEl.addEventListener('change', updateAll);
         hargaPajangEl.addEventListener('input', calcResult);
