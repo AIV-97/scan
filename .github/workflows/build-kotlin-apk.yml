@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -69,8 +72,19 @@ jobs:
           # Verifikasi tanda tangan APK
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_SIGNED"
 
-      - name: 7. Upload File Release APK
+      - name: 7. Upload File Release APK (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: Scanner-Gudang-Lite-Release-Signed
           path: app/build/outputs/apk/release/Scanner-Gudang-Lite-Release.apk
+
+      - name: 8. Buat GitHub Release & Upload APK Otomatis
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Scanner Gudang Lite (Terbaru)"
+          body: "Pembaruan otomatis dari build GitHub Actions (#${{ github.run_number }})"
+          files: app/build/outputs/apk/release/Scanner-Gudang-Lite-Release.apk
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
