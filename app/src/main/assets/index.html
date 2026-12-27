@@ -1374,6 +1374,11 @@
     <div class="box" style="text-align:center;">
         <p class="small" style="color:var(--accent-blue); font-weight:800;">STATUS KONEKSI CLOUD: <span id="sync-status">MEMERIKSA...</span></p>
         <p class="small" style="cursor:pointer; color:var(--accent-blue); text-decoration:underline; font-weight:bold; margin-top: 15px;" onclick="window.showChangelog()">Versi: 12.7 LITE Supabase + HPP (Lihat Pembaruan)</p>
+        <button type="button" id="btn-check-update" onclick="window.checkAppUpdate(true)" class="primary-btn" style="margin-top:12px;">🔄 Periksa Pembaruan Aplikasi</button>
+        <div id="update-info-box" style="display:none; margin-top:12px; padding:12px; border-radius:14px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); font-size:12.5px; color:#d1fae5; text-align:left;">
+            <div id="update-info-text" style="margin-bottom:8px; font-weight:600;"></div>
+            <a id="update-download-link" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-block; background:var(--success-gradient); color:#fff; text-decoration:none; padding:8px 14px; border-radius:10px; font-weight:700; font-size:12px;">⬇️ Unduh & Install Update</a>
+        </div>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:20px 0;">
         <p class="small" style="margin-top:20px; opacity:0.6;">© 2026 Fraschze97 - noob_permanetly</p>
     </div>
@@ -2050,6 +2055,63 @@
 
     window.showChangelog = () => { document.getElementById('changelog-overlay').style.display = 'flex'; };
     window.closeChangelog = () => { document.getElementById('changelog-overlay').style.display = 'none'; };
+
+    // --- FITUR PERIKSA PEMBARUAN APLIKASI ---
+    const APP_VERSION = "12.7";
+    const isNewerVersion = (latest, current) => {
+        const a = String(latest || "").split('.').map(n => parseInt(n, 10) || 0);
+        const b = String(current || "").split('.').map(n => parseInt(n, 10) || 0);
+        const len = Math.max(a.length, b.length);
+        for (let i = 0; i < len; i++) {
+            const x = a[i] || 0;
+            const y = b[i] || 0;
+            if (x > y) return true;
+            if (x < y) return false;
+        }
+        return false;
+    };
+
+    window.checkAppUpdate = async (manual = false) => {
+        const btn = document.getElementById('btn-check-update');
+        const infoBox = document.getElementById('update-info-box');
+        const infoText = document.getElementById('update-info-text');
+        const dlLink = document.getElementById('update-download-link');
+        if (btn && manual) { btn.disabled = true; btn.innerText = '⏳ Memeriksa...'; }
+
+        try {
+            if (!supabaseClient) {
+                if (manual) window.showAlert("Tidak terhubung ke server Supabase.");
+                return;
+            }
+            const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
+            if (error || !setRow || !setRow.config) {
+                if (manual) window.showAlert("Gagal memeriksa pembaruan. Coba lagi nanti.");
+                return;
+            }
+            const cfg = setRow.config;
+            const latestVer = cfg.latestVersion || APP_VERSION;
+            const downloadUrl = cfg.downloadUrl || '';
+            const notes = cfg.updateNotes ? `\n\nCatatan: ${cfg.updateNotes}` : '';
+
+            if (isNewerVersion(latestVer, APP_VERSION) && downloadUrl) {
+                if (infoBox && infoText && dlLink) {
+                    infoText.innerText = `🚀 Versi baru v${latestVer} tersedia! (Versi Anda: v${APP_VERSION})${notes}`;
+                    dlLink.href = downloadUrl;
+                    infoBox.style.display = 'block';
+                }
+                if (manual) {
+                    window.showAlert(`Pembaruan v${latestVer} tersedia!\nSilakan tekan tombol "Unduh & Install Update" di bawah.`);
+                }
+            } else {
+                if (infoBox) infoBox.style.display = 'none';
+                if (manual) window.showAlert(`Aplikasi sudah versi terbaru (v${APP_VERSION}).`);
+            }
+        } catch (e) {
+            if (manual) window.showAlert("Terjadi kesalahan saat memeriksa pembaruan.");
+        } finally {
+            if (btn && manual) { btn.disabled = false; btn.innerText = '🔄 Periksa Pembaruan Aplikasi'; }
+        }
+    };
 
     const downloadCsvHelper = (fileName, csvContent) => {
         const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
