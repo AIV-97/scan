@@ -16,6 +16,18 @@ jobs:
       - name: 1. Checkout Repositori
         uses: actions/checkout@v4
 
+      - name: 1.5. Set Versi Otomatis di index.html
+        run: |
+          AUTO_VER="12.7.${{ github.run_number }}"
+          echo "AUTO_VER=$AUTO_VER" >> $GITHUB_ENV
+          if [ -f "app/src/main/assets/index.html" ]; then
+            sed -i "s/const APP_VERSION = \".*\";/const APP_VERSION = \"$AUTO_VER\";/g" app/src/main/assets/index.html
+          fi
+          if [ -f "index.html" ]; then
+            sed -i "s/const APP_VERSION = \".*\";/const APP_VERSION = \"$AUTO_VER\";/g" index.html
+          fi
+          echo "Versi disetel ke: $AUTO_VER"
+
       - name: 2. Setup Java JDK 17
         uses: actions/setup-java@v4
         with:
@@ -82,9 +94,41 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "Scanner Gudang Lite (Terbaru)"
+          name: "Scanner Gudang Lite v${{ env.AUTO_VER }}"
           body: "Pembaruan otomatis dari build GitHub Actions (#${{ github.run_number }})"
           files: app/build/outputs/apk/release/Scanner-Gudang-Lite-Release.apk
           make_latest: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 9. Update Versi Otomatis ke Supabase
+        env:
+          SUPABASE_URL: "https://nbrjiefyiodfansdeckz.supabase.co"
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_KEY" ]; then
+            echo "SUPABASE_SERVICE_ROLE_KEY belum diset di GitHub Secrets. Melewati update Supabase."
+            exit 0
+          fi
+
+          # Ambil config lama agar tidak tertimpa/hilang
+          CURRENT_CONFIG=$(curl -s "$SUPABASE_URL/rest/v1/settings?id=eq.main&select=config" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" | jq -r '.[0].config // {}')
+
+          # Gabungkan field versi terbaru ke config lama
+          NEW_CONFIG=$(echo "$CURRENT_CONFIG" | jq \
+            --arg ver "$AUTO_VER" \
+            --arg url "https://github.com/AIV-97/scan/releases/latest/download/Scanner-Gudang-Lite-Release.apk" \
+            --arg notes "Pembaruan otomatis build #${{ github.run_number }}" \
+            '. + {latestVersion: $ver, downloadUrl: $url, updateNotes: $notes}')
+
+          # Kirim balik ke Supabase
+          curl -s -X PATCH "$SUPABASE_URL/rest/v1/settings?id=eq.main" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=minimal" \
+            -d "{\"config\": $NEW_CONFIG}"
+
+          echo "Supabase berhasil diperbarui ke versi $AUTO_VER"
