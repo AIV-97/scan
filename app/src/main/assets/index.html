@@ -2220,10 +2220,19 @@
             if (nativeResult && nativeResult !== 'Other') return nativeResult;
         }
         r = (r || '').toUpperCase();
+        // LEX ID khusus Lazada
+        if (r.startsWith('LXAD')) return 'LEX ID';
+        // J&T Cargo (awalan 200 / JC)
+        if (r.startsWith('JC') || r.startsWith('200')) return 'J&T Cargo';
+        // JTR JNE (JNE Trucking) & JNE Reguler
+        if (r.startsWith('JTR')) return 'JTR JNE';
         if (r.startsWith('CM')) return 'JNE';
+        // J&T Express
         if (r.startsWith('JP') || r.startsWith('JX') || r.startsWith('JY')) return 'J&T';
+        // Shopee Xpress
         if (r.startsWith('SPX')) return 'ShopeeXpress';
-        if (r.startsWith('JZ') || r.startsWith('JNAP') || r.startsWith('LXAD') || r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'Lazada';
+        // Lazada lainnya
+        if (r.startsWith('JZ') || r.startsWith('JNAP') || r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'Lazada';
         return 'Other';
     };
 
@@ -2231,7 +2240,7 @@
         const r = (resi || '').toUpperCase();
         if (r.startsWith('JX') || r.startsWith('JY')) return 'TIKTOK';
         if (r.startsWith('SPX')) return 'SHOPEE';
-        if (r.startsWith('JZ') || r.startsWith('JNAP') || r.startsWith('LXAD') || r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'LAZADA';
+        if (r.startsWith('LXAD') || r.startsWith('JZ') || r.startsWith('JNAP') || r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'LAZADA';
         return 'UMUM';
     };
 
