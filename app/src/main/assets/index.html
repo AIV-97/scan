@@ -2301,6 +2301,12 @@
             return;
         }
         try {
+            // Prioritaskan In-App Update langsung tanpa membuka Chrome
+            if (window.AndroidNative && typeof window.AndroidNative.downloadAndInstallApk === 'function') {
+                window.AndroidNative.downloadAndInstallApk(latestUpdateUrl);
+                window.showAlert("⏳ Sedang mengunduh pembaruan di dalam aplikasi...\nLihat progres di notifikasi HP. Setelah selesai, jendela install akan terbuka otomatis.");
+                return;
+            }
             if (window.AndroidNative && typeof window.AndroidNative.openBrowser === 'function') {
                 window.AndroidNative.openBrowser(latestUpdateUrl);
                 return;
