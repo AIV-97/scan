@@ -2310,10 +2310,14 @@
             return;
         }
         try {
-            // Prioritaskan In-App Update langsung tanpa membuka Chrome
+            // Prioritaskan In-App Update langsung dengan progres % tanpa membuka Chrome
             if (window.AndroidNative && typeof window.AndroidNative.downloadAndInstallApk === 'function') {
+                const btn = document.getElementById('update-download-link');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerText = '⏳ Mengunduh 0%...';
+                }
                 window.AndroidNative.downloadAndInstallApk(latestUpdateUrl);
-                window.showAlert("⏳ Sedang mengunduh pembaruan di dalam aplikasi...\nLihat progres di notifikasi HP. Setelah selesai, jendela install akan terbuka otomatis.");
                 return;
             }
             if (window.AndroidNative && typeof window.AndroidNative.openBrowser === 'function') {
@@ -2324,55 +2328,23 @@
         window.location.href = latestUpdateUrl;
     };
 
-    window.copyUpdateLink = () => {
-        if (!latestUpdateUrl) return;
-        const ta = document.createElement('textarea');
-        ta.value = latestUpdateUrl;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        window.showAlert("Link download APK berhasil disalin!\nSilakan paste di browser Chrome untuk mengunduh.");
+    window.onUpdateProgress = (percent) => {
+        const btn = document.getElementById('update-download-link');
+        if (!btn) return;
+        if (percent >= 100) {
+            btn.disabled = false;
+            btn.innerText = '✅ Selesai! Membuka Installer...';
+        } else {
+            btn.disabled = true;
+            btn.innerText = `⏳ Mengunduh ${percent}%...`;
+        }
     };
 
-    window.checkAppUpdate = async (manual = false) => {
-        const btn = document.getElementById('btn-check-update');
-        const infoBox = document.getElementById('update-info-box');
-        const infoText = document.getElementById('update-info-text');
-        if (btn && manual) { btn.disabled = true; btn.innerText = '⏳ Memeriksa...'; }
-
-        try {
-            if (!supabaseClient) {
-                if (manual) window.showAlert("Tidak terhubung ke server Supabase.");
-                return;
-            }
-            const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
-            if (error || !setRow || !setRow.config) {
-                if (manual) window.showAlert("Gagal memeriksa pembaruan. Coba lagi nanti.");
-                return;
-            }
-            const cfg = setRow.config;
-            const latestVer = cfg.latestVersion || APP_VERSION;
-            const downloadUrl = cfg.downloadUrl || '';
-            latestUpdateUrl = downloadUrl;
-            const notes = cfg.updateNotes ? `\n\nCatatan: ${cfg.updateNotes}` : '';
-
-            if (isNewerVersion(latestVer, APP_VERSION) && downloadUrl) {
-                if (infoBox && infoText) {
-                    infoText.innerText = `🚀 Versi baru v${latestVer} tersedia! (Versi Anda: v${APP_VERSION})${notes}`;
-                    infoBox.style.display = 'block';
-                }
-                if (manual) {
-                    window.showAlert(`Pembaruan v${latestVer} tersedia!\nSilakan tekan tombol "Unduh & Install Update" di bawah.`);
-                }
-            } else {
-                if (infoBox) infoBox.style.display = 'none';
-                if (manual) window.showAlert(`Aplikasi sudah versi terbaru (v${APP_VERSION}).`);
-            }
-        } catch (e) {
-            if (manual) window.showAlert("Terjadi kesalahan saat memeriksa pembaruan.");
-        } finally {
-            if (btn && manual) { btn.disabled = false; btn.innerText = '🔄 Periksa Pembaruan Aplikasi'; }
+    window.onUpdateError = () => {
+        const btn = document.getElementById('update-download-link');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = '⬇️ Unduh & Install Update';
         }
     };
 
