@@ -557,25 +557,61 @@
         [data-theme="rose"] { --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #be123c 100%); --accent-blue: #fda4af; --glass-bg: rgba(76, 5, 25, 0.35); }
 
         /* Scanner Modal Specific */
-        #qr-reader { width: 100% !important; border: none !important; border-radius: 20px; overflow: hidden; }
-        #qr-reader__scan_region { background: black !important; }
-        #qr-reader video { border-radius: 20px; }
-
-        /* Custom Autocomplete Dropdown */
-        .autocomplete-items {
+        #camera-overlay {
+            padding: 0 !important;
+            background: #000 !important;
+        }
+        #camera-overlay .camera-fullscreen-card {
+            position: relative;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            max-height: none !important;
+            border-radius: 0 !important;
+            border: none !important;
+            padding: 0 !important;
+            background: #000 !important;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .camera-top-bar {
             position: absolute;
-            border: 1px solid var(--glass-border);
-            border-top: none;
-            z-index: 999;
-            top: 100%; left: 0; right: 0;
-            background: rgba(15, 23, 42, 0.95);
-            backdrop-filter: blur(32px);
-            -webkit-backdrop-filter: blur(32px);
-            border-radius: 0 0 14px 14px;
-            max-height: 220px;
-            overflow-y: auto;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
-            display: none;
+            top: 0; left: 0; right: 0;
+            z-index: 10;
+            padding: 18px 20px;
+            background: linear-gradient(to bottom, rgba(2, 6, 23, 0.78), transparent);
+            text-align: center;
+            pointer-events: none;
+        }
+        .camera-bottom-bar {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            z-index: 10;
+            padding: 20px 16px 32px 16px;
+            background: linear-gradient(to top, rgba(2, 6, 23, 0.85), transparent);
+            display: flex;
+            gap: 10px;
+        }
+        #qr-reader {
+            width: 100vw !important;
+            height: 100vh !important;
+            border: none !important;
+            border-radius: 0 !important;
+            overflow: hidden;
+            background: #000 !important;
+        }
+        #qr-reader__scan_region {
+            width: 100% !important;
+            height: 100% !important;
+            background: #000 !important;
+        }
+        #qr-reader video {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            border-radius: 0 !important;
         }
         .autocomplete-items div {
             padding: 12px 15px;
@@ -783,13 +819,15 @@
 
 <!-- Camera Scanner Overlay -->
 <div id="camera-overlay">
-    <div class="modal-content" style="max-width: 500px; padding: 20px;">
-        <h3 style="margin-top:0; color: var(--accent-blue);">📷 Pemindai Kamera</h3>
+    <div class="modal-content camera-fullscreen-card">
+        <div class="camera-top-bar">
+            <h3 style="margin:0; color: #fff; font-size: 1.05rem; text-shadow: 0 2px 8px rgba(0,0,0,0.6);">📷 Pemindai Kamera</h3>
+        </div>
         <div id="qr-reader"></div>
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-            <button id="btn-flashlight" onclick="window.toggleFlashlight()" class="ai-btn" style="margin-top: 0; background: rgba(255,255,255,0.1); color: white; padding: 12px 10px;">🔦 Senter</button>
-            <button onclick="window.switchCamera()" class="primary-btn" style="margin-top: 0; background: rgba(255,255,255,0.1); color: white; padding: 12px 10px;">🔄 Putar</button>
-            <button onclick="window.closeScanner()" class="red-btn" style="margin-top: 0; padding: 12px 10px;">Tutup</button>
+        <div class="camera-bottom-bar">
+            <button id="btn-flashlight" onclick="window.toggleFlashlight()" class="ai-btn" style="margin-top: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 14px 10px;">🔦 Senter</button>
+            <button onclick="window.switchCamera()" class="primary-btn" style="margin-top: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 14px 10px;">🔄 Putar</button>
+            <button onclick="window.closeScanner()" class="red-btn" style="margin-top: 0; padding: 14px 10px;">Tutup</button>
         </div>
     </div>
 </div>
@@ -1643,8 +1681,11 @@
             // Fallback ke daftar kamera hanya jika facingMode gagal
             const qrConfig = {
                 fps: 12,
-                qrbox: { width: 250, height: 150 },
-                aspectRatio: 1.0
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                    const w = Math.floor(viewfinderWidth * 0.78);
+                    const h = Math.floor(Math.min(viewfinderHeight * 0.32, 220));
+                    return { width: w, height: h };
+                }
             };
 
             const onScanSuccess = (decodedText) => {
