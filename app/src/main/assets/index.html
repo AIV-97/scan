@@ -2044,10 +2044,26 @@
     const executeScannerStart = () => {
         if (html5QrCode) { try { html5QrCode.clear(); } catch(e) {} }
         html5QrCode = new Html5Qrcode("qr-reader");
-        const config = { fps: 30, qrbox: (w, h) => ({ width: w, height: Math.min(300, Math.max(150, Math.floor(h * 0.5))) }) };
+
+        // Optimasi baterai & panas: gunakan 12 FPS (cukup cepat untuk barcode/QR),
+        // dan otomatis turun ke FPS lebih rendah jika jembatan thermal native tersedia.
+        if (window.AndroidNative && typeof window.AndroidNative.thermalStartSession === 'function') {
+            try { window.AndroidNative.thermalStartSession(); } catch (e) {}
+        }
+        const targetFps = (window.AndroidNative && typeof window.AndroidNative.thermalGetTargetFps === 'function')
+            ? window.AndroidNative.thermalGetTargetFps()
+            : 12;
+
+        const config = {
+            fps: targetFps,
+            qrbox: (w, h) => ({ width: w, height: Math.min(300, Math.max(150, Math.floor(h * 0.5))) })
+        };
         const onScanSuccess = (decodedText) => {
             if (isProcessingScan) return;
             isProcessingScan = true;
+            if (window.AndroidNative && typeof window.AndroidNative.thermalRecordScan === 'function') {
+                try { window.AndroidNative.thermalRecordScan(); } catch (e) {}
+            }
             if (currentScanCallback) currentScanCallback(decodedText);
             if (isContinuousScan) {
                 const t = document.querySelector('#camera-overlay h3');
@@ -2085,6 +2101,9 @@
     };
 
     window.closeScanner = async () => {
+        if (window.AndroidNative && typeof window.AndroidNative.thermalStopSession === 'function') {
+            try { window.AndroidNative.thermalStopSession(); } catch (e) {}
+        }
         if (html5QrCode) { try { if (html5QrCode.getState() > 1) await html5QrCode.stop(); html5QrCode.clear(); } catch(e) {} html5QrCode = null; }
         document.getElementById('camera-overlay').style.display = 'none';
         setTimeout(window.pastikanFokus, 150);
@@ -2493,9 +2512,14 @@
             mismatchMsg = `Resi LAZADA (${v}) tidak boleh masuk ke toko ${toko}!`;
         }
         if (mismatchMsg) {
-            triggerScanFeedback('error');
-            const statusEl = document.getElementById('status');
-            if (statusEl) { statusEl.innerText = `❌ ${mismatchMsg}`; statusEl.style.color = '#f87171'; }
+            // Gunakan nada peringatan khusus & suara yang berbeda untuk salah masuk toko
+            if (window.AndroidNative && typeof window.AndroidNative.beepWarning === 'function') {
+                window.AndroidNative.beepWarning();
+            } else {
+                playTone(520, 0.14, 'triangle', 0);
+                playTone(390, 0.18, 'triangle', 0.15);
+            }
+            voice('Salah masuk toko');
             scanInput.value = '';
             window.showAlert(`⚠️ Salah Toko!\n${mismatchMsg}`);
             return;
