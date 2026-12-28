@@ -2145,13 +2145,24 @@
     };
 
     const getKurir = (r) => {
-        if (window.AndroidNative && typeof window.AndroidNative.detectCourierNative === 'function') return window.AndroidNative.detectCourierNative(r);
-        r = r.toUpperCase();
+        if (window.AndroidNative && typeof window.AndroidNative.detectCourierNative === 'function') {
+            const nativeResult = window.AndroidNative.detectCourierNative(r);
+            if (nativeResult && nativeResult !== 'Other') return nativeResult;
+        }
+        r = (r || '').toUpperCase();
         if (r.startsWith('CM')) return 'JNE';
         if (r.startsWith('JP') || r.startsWith('JX') || r.startsWith('JY')) return 'J&T';
         if (r.startsWith('SPX')) return 'ShopeeXpress';
-        if (r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'Lazada';
+        if (r.startsWith('JZ') || r.startsWith('JNAP') || r.startsWith('LXAD') || r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'Lazada';
         return 'Other';
+    };
+
+    const getResiPlatform = (resi) => {
+        const r = (resi || '').toUpperCase();
+        if (r.startsWith('JX') || r.startsWith('JY')) return 'TIKTOK';
+        if (r.startsWith('SPX')) return 'SHOPEE';
+        if (r.startsWith('JZ') || r.startsWith('JNAP') || r.startsWith('LXAD') || r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'LAZADA';
+        return 'UMUM';
     };
 
     window.openModal = (msg, onConfirm, text = "Lanjutkan", cls = "red-btn") => {
@@ -2465,9 +2476,31 @@
     window.tambahResi = () => {
         if (!scanInput) return;
         let v = scanInput.value.trim().replace(/\s+/g, ''); if (!v) return;
-        if (cancelledResi.includes(v.toUpperCase())) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${v})! JANGAN DIKIRIM!`); return; }
-        const kurir = getKurir(v); const toko = storeSelect ? storeSelect.value : '';
+        const vUpper = v.toUpperCase();
+        if (cancelledResi.includes(vUpper)) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${v})! JANGAN DIKIRIM!`); return; }
+        const kurir = getKurir(v); const toko = (storeSelect ? storeSelect.value : '').trim();
+        const tokoUpper = toko.toUpperCase();
         if (kurir === 'Other') { triggerScanFeedback('error'); scanInput.value = ''; return; }
+
+        // Validasi silang platform resi vs awalan nama toko
+        const resiPlatform = getResiPlatform(vUpper);
+        let mismatchMsg = '';
+        if (resiPlatform === 'TIKTOK' && (tokoUpper.startsWith('SHOPEE') || tokoUpper.startsWith('LAZADA'))) {
+            mismatchMsg = `Resi TIKTOK (${v}) tidak boleh masuk ke toko ${toko}!`;
+        } else if (resiPlatform === 'SHOPEE' && (tokoUpper.startsWith('TIKTOK') || tokoUpper.startsWith('LAZADA'))) {
+            mismatchMsg = `Resi SHOPEE (${v}) tidak boleh masuk ke toko ${toko}!`;
+        } else if (resiPlatform === 'LAZADA' && (tokoUpper.startsWith('TIKTOK') || tokoUpper.startsWith('SHOPEE'))) {
+            mismatchMsg = `Resi LAZADA (${v}) tidak boleh masuk ke toko ${toko}!`;
+        }
+        if (mismatchMsg) {
+            triggerScanFeedback('error');
+            const statusEl = document.getElementById('status');
+            if (statusEl) { statusEl.innerText = `❌ ${mismatchMsg}`; statusEl.style.color = '#f87171'; }
+            scanInput.value = '';
+            window.showAlert(`⚠️ Salah Toko!\n${mismatchMsg}`);
+            return;
+        }
+
         if (data.find(i => i.resi === v)) { triggerScanFeedback('duplicate'); scanInput.value = ''; return; }
         const timestamp = Date.now();
         const jam = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
