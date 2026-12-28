@@ -156,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    // Class Jembatan untuk Suara Voice & Beep (mengikuti volume manual HP / Bluetooth)
+    // Class Jembatan untuk Suara Voice, Beep, Browser & Native C++
     inner class AndroidAudioBridge(private val context: Context) {
 
         @JavascriptInterface
@@ -201,6 +201,20 @@ class MainActivity : AppCompatActivity() {
         fun beepWarning() {
             runOnUiThread {
                 toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP2, 300)
+            }
+        }
+
+        // --- Jembatan untuk membuka link download APK / Browser eksternal ---
+        @JavascriptInterface
+        fun openBrowser(url: String) {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
 
