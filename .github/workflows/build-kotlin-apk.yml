@@ -47,24 +47,31 @@ jobs:
       - name: 5. Compile Kotlin, C++ (.so) & Build Release APK
         run: gradle assembleRelease
 
-      - name: 6. Generate Keystore & Sign Release APK (SHA-256)
+      - name: 6. Sign Release APK dengan Keystore Permanen (SHA-256)
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           APK_UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
           APK_ALIGNED="app/build/outputs/apk/release/app-release-aligned.apk"
           APK_SIGNED="app/build/outputs/apk/release/Scanner-Gudang-Lite-Release.apk"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
 
-          # Buat keystore SHA-256 sementara (atau gunakan GitHub Secrets jika ingin tetap)
-          keytool -genkey -v \
-            -keystore release.jks \
-            -keyalg RSA \
-            -keysize 2048 \
-            -sigalg SHA256withRSA \
-            -validity 10000 \
-            -alias scannergudang \
-            -storepass GudangLite2026 \
-            -keypass GudangLite2026 \
-            -dname "CN=Scanner Gudang Lite, OU=Gudang, O=GudangCibaduyut, L=Bandung, ST=JawaBarat, C=ID"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "Menggunakan Keystore Permanen dari GitHub Secrets..."
+            echo "$KEYSTORE_B64" | base64 --decode > release.jks
+          else
+            echo "PERINGATAN: RELEASE_KEYSTORE_BASE64 belum diset! Membuat keystore sementara..."
+            keytool -genkey -v \
+              -keystore release.jks \
+              -keyalg RSA \
+              -keysize 2048 \
+              -sigalg SHA256withRSA \
+              -validity 10000 \
+              -alias scannergudang \
+              -storepass GudangLite2026 \
+              -keypass GudangLite2026 \
+              -dname "CN=Scanner Gudang Lite, OU=Gudang, O=GudangCibaduyut, L=Bandung, ST=JawaBarat, C=ID"
+          fi
 
           # Zipalign APK agar optimal di Android
           "$BUILD_TOOLS/zipalign" -v -p 4 "$APK_UNSIGNED" "$APK_ALIGNED"
@@ -115,14 +122,12 @@ jobs:
           curl -s "$SUPABASE_URL/rest/v1/settings?id=eq.main&select=config" \
             -H "apikey: $SUPABASE_KEY" > /tmp/supa_get.json
 
-          # Pastikan respons adalah array JSON, bukan error object
           if ! jq -e 'type == "array"' /tmp/supa_get.json > /dev/null 2>&1; then
             echo "Gagal mengambil config dari Supabase:"
             cat /tmp/supa_get.json
             exit 1
           fi
 
-          # Gabungkan field versi terbaru ke config lama dan simpan sebagai payload file
           jq \
             --arg ver "$AUTO_VER" \
             --arg url "https://github.com/AIV-97/scan/releases/latest/download/Scanner-Gudang-Lite-Release.apk" \
@@ -130,7 +135,6 @@ jobs:
             '{config: ((.[0].config // {}) + {latestVersion: $ver, downloadUrl: $url, updateNotes: $notes})}' \
             /tmp/supa_get.json > /tmp/supa_payload.json
 
-          # Kirim balik ke Supabase dari file payload (@/tmp/supa_payload.json)
           HTTP_CODE=$(curl -s -o /tmp/supa_patch.txt -w "%{http_code}" -X PATCH "$SUPABASE_URL/rest/v1/settings?id=eq.main" \
             -H "apikey: $SUPABASE_KEY" \
             -H "Content-Type: application/json" \
