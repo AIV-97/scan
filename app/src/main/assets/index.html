@@ -902,9 +902,10 @@
         <div style="overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 16px;">
             <div style="border-left: 2px solid #22d3ee; padding-left: 15px;">
                 <div style="font-size: 11px; color: #22d3ee; font-weight: 700;">Versi Terbaru • v12.7 LITE</div>
-                <div style="font-weight: bold; font-size: 14px; color: white;">Integrasi Kalkulator HPP & Harga Jual</div>
+                <div style="font-weight: bold; font-size: 14px; color: white;">Integrasi Kalkulator HPP & Perbaikan Kamera Scanner</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
-                    - 🧮 <b>Menu Navigasi "HPP":</b> Penambahan kalkulator HPP, konversi harga pajang, diskon, kombinasi setelan (3 produk), dan tambah produk baru dalam satu aplikasi.
+                    - 🧮 <b>Menu Navigasi "HPP":</b> Penambahan kalkulator HPP, konversi harga pajang, diskon, kombinasi setelan (3 produk), dan tambah produk baru dalam satu aplikasi.<br>
+                    - 📷 <b>Fix Kamera Scanner:</b> Menambahkan fungsi buka/tutup kamera, putar kamera, dan senter menggunakan Html5Qrcode.
                 </div>
             </div>
             <div style="border-left: 2px solid #06b6d4; padding-left: 15px;">
@@ -1513,6 +1514,11 @@
     let activePage = 'scan-resi';
     let performanceChart = null;
     let latestUpdateUrl = '';
+    let scanDelayMs = 1500;
+    let html5QrCode = null;
+    let currentFacingMode = "environment";
+    let isFlashlightOn = false;
+    let isScanCooldown = false;
     let storeInfo = {
         name: "GUDANG CIBADUYUT LAMA 85",
         address: "Jl. Raya Cibaduyut Lama No.85",
@@ -1612,6 +1618,119 @@
         }
     };
 
+    // --- FUNGSI KAMERA SCANNER (HTML5-QRCODE) ---
+    window.openScanner = async () => {
+        const overlay = document.getElementById('camera-overlay');
+        if (!overlay) return;
+        overlay.style.display = 'flex';
+
+        if (typeof Html5Qrcode === 'undefined') {
+            window.showAlert("Library kamera (html5-qrcode) belum termuat. Periksa koneksi internet.");
+            overlay.style.display = 'none';
+            return;
+        }
+
+        try {
+            if (html5QrCode) {
+                await html5QrCode.stop().catch(() => {});
+                html5QrCode.clear();
+            }
+            html5QrCode = new Html5Qrcode("qr-reader");
+            isFlashlightOn = false;
+            const flashBtn = document.getElementById('btn-flashlight');
+            if (flashBtn) flashBtn.innerText = '🔦 Senter';
+
+            // Cari daftar kamera yang tersedia terlebih dahulu
+            let cameraConfig = { facingMode: currentFacingMode };
+            try {
+                const devices = await Html5Qrcode.getCameras();
+                if (devices && devices.length > 0) {
+                    const preferred = devices.find(d => {
+                        const lbl = (d.label || '').toLowerCase();
+                        return currentFacingMode === 'environment'
+                            ? (lbl.includes('back') || lbl.includes('rear') || lbl.includes('belakang'))
+                            : (lbl.includes('front') || lbl.includes('depan'));
+                    });
+                    cameraConfig = (preferred || devices[0]).id;
+                } else {
+                    overlay.style.display = 'none';
+                    window.showAlert("Kamera tidak ditemukan pada perangkat ini. Anda tetap dapat mengetik atau menggunakan barcode scanner eksternal.");
+                    return;
+                }
+            } catch (camListErr) {
+                // Tetap lanjut mencoba dengan facingMode jika getCameras gagal
+            }
+
+            await html5QrCode.start(
+                cameraConfig,
+                { fps: 12, qrbox: { width: 250, height: 150 } },
+                (decodedText) => {
+                    if (isScanCooldown || !decodedText) return;
+                    isScanCooldown = true;
+                    if (scanInput) {
+                        scanInput.value = decodedText.trim();
+                        window.tambahResi();
+                    }
+                    setTimeout(() => { isScanCooldown = false; }, scanDelayMs);
+                },
+                () => {}
+            );
+        } catch (err) {
+            console.warn("Gagal membuka kamera:", err);
+            overlay.style.display = 'none';
+            const errMsg = String(err || '');
+            if (errMsg.includes('NotFoundError') || errMsg.includes('Requested device not found')) {
+                window.showAlert("Kamera tidak ditemukan pada perangkat ini. Silakan gunakan input manual atau scanner barcode USB/Bluetooth.");
+            } else {
+                window.showAlert("Gagal mengakses kamera. Pastikan izin kamera sudah diizinkan di pengaturan HP/browser.");
+            }
+        }
+    };
+
+    window.closeScanner = async () => {
+        const overlay = document.getElementById('camera-overlay');
+        if (html5QrCode) {
+            try {
+                await html5QrCode.stop();
+                html5QrCode.clear();
+            } catch (e) {}
+            html5QrCode = null;
+        }
+        isFlashlightOn = false;
+        isScanCooldown = false;
+        if (overlay) overlay.style.display = 'none';
+    };
+
+    window.switchCamera = async () => {
+        currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
+        if (html5QrCode) {
+            await window.closeScanner();
+            await window.openScanner();
+        }
+    };
+
+    window.toggleFlashlight = async () => {
+        if (!html5QrCode) return;
+        try {
+            isFlashlightOn = !isFlashlightOn;
+            await html5QrCode.applyVideoConstraints({
+                advanced: [{ torch: isFlashlightOn }]
+            });
+            const flashBtn = document.getElementById('btn-flashlight');
+            if (flashBtn) flashBtn.innerText = isFlashlightOn ? '💡 Matikan' : '🔦 Senter';
+        } catch (e) {
+            isFlashlightOn = false;
+            window.showAlert("Senter tidak didukung pada kamera atau perangkat ini.");
+        }
+    };
+
+    window.setScanDelay = (mode, ms) => {
+        scanDelayMs = ms;
+        safeStorage.setItem('scanDelayMode', mode);
+        safeStorage.setItem('scanDelayMs', ms);
+        window.applyScanDelayUI();
+    };
+
     const isNewerVersion = (latest, current) => {
         const a = String(latest || '0').split('.').map(Number);
         const b = String(current || '0').split('.').map(Number);
@@ -1659,8 +1778,17 @@
         document.getElementById('lock-screen-overlay').style.display = 'flex';
     };
 
-    // Stub aman agar pemanggilan UI tidak error jika belum dikustomisasi
-    window.applyScanDelayUI = () => {};
+    window.applyScanDelayUI = () => {
+        const savedMode = safeStorage.getItem('scanDelayMode') || 'medium';
+        const savedMs = parseInt(safeStorage.getItem('scanDelayMs') || '1500', 10);
+        if (!isNaN(savedMs)) scanDelayMs = savedMs;
+        document.querySelectorAll('.speed-card[data-speed]').forEach(card => {
+            card.classList.toggle('active', card.getAttribute('data-speed') === savedMode);
+        });
+        const info = document.getElementById('scan-delay-info');
+        if (info) info.innerText = `Mode aktif: ${savedMode.replace('_', ' ')} (${(scanDelayMs / 1000).toFixed(2)} detik)`;
+    };
+
     window.applySoundSettingsUI = () => {};
     window.stopAllAudio = () => { try { window.speechSynthesis?.cancel(); } catch (e) {} };
     const loadAllCustomAudiosFromDB = async () => {};
@@ -1785,7 +1913,6 @@
                     if (!error && setRow && setRow.config) cfg = setRow.config;
                 } catch (err) {}
             }
-            // Fallback langsung ke REST API jika supabaseClient gagal / tidak tersedia
             if (!cfg) {
                 const rows = await supabaseRestFetch('settings?id=eq.main&select=config');
                 if (Array.isArray(rows) && rows[0] && rows[0].config) {
