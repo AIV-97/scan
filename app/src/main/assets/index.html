@@ -2191,6 +2191,28 @@
         if (cancelledResi.includes(v.toUpperCase())) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${v})! JANGAN DIKIRIM!`); return; }
         const kurir = getKurir(v); const toko = storeSelect ? storeSelect.value : '';
         if (kurir === 'Other') { triggerScanFeedback('error'); scanInput.value = ''; return; }
+
+        // Validasi kecocokan resi dengan platform toko (Shopee vs TikTok)
+        const vUpper = v.toUpperCase();
+        const tokoUpper = toko.toUpperCase();
+        const isResiShopee = vUpper.startsWith('SPX');
+        const isResiTiktok = vUpper.startsWith('JX') || (vUpper.startsWith('JP') && !vUpper.startsWith('SPX'));
+
+        if (tokoUpper.includes('SHOPEE') && isResiTiktok) {
+            triggerScanFeedback('error');
+            voice('Salah toko! Resi TikTok tidak boleh masuk toko Shopee.');
+            scanInput.value = '';
+            window.showAlert(`⚠️ SALAH TOKO!\nResi ${v} terdeteksi sebagai resi TikTok/J&T (JX/JP), tidak sesuai dengan toko "${toko}".`);
+            return;
+        }
+        if (tokoUpper.includes('TIKTOK') && isResiShopee) {
+            triggerScanFeedback('error');
+            voice('Salah toko! Resi Shopee tidak boleh masuk toko TikTok.');
+            scanInput.value = '';
+            window.showAlert(`⚠️ SALAH TOKO!\nResi ${v} terdeteksi sebagai resi Shopee (SPX), tidak sesuai dengan toko "${toko}".`);
+            return;
+        }
+
         if (data.find(i => i.resi === v)) { triggerScanFeedback('duplicate'); scanInput.value = ''; return; }
         const timestamp = Date.now();
         const jam = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
@@ -2251,13 +2273,34 @@
         const todayItems = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
         if (!todayItems.length) return window.showAlert("Data kosong.");
         window.openModal("Hapus semua data hari ini?", async () => {
+            const idsToDelete = todayItems.map(i => i.id);
             data = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) < startOfDay);
-            safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
+            safeStorage.setItem('gudangData', JSON.stringify(data));
+            window.render();
+
+            // Hapus permanen juga di Supabase agar tidak muncul kembali saat refresh
+            if (supabaseClient && idsToDelete.length > 0) {
+                try {
+                    await supabaseClient.from('gudang_data').delete().in('id', idsToDelete);
+                } catch (e) {
+                    console.warn("Gagal hapus massal di Supabase:", e);
+                }
+            }
         });
     };
     window.konfirmasiHapusItem = (id) => window.openModal("Hapus resi ini?", async () => {
         data = data.filter(i => i.id.toString() !== id.toString());
-        safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
+        safeStorage.setItem('gudangData', JSON.stringify(data));
+        window.render();
+
+        // Hapus permanen juga di Supabase agar tidak muncul kembali saat refresh
+        if (supabaseClient) {
+            try {
+                await supabaseClient.from('gudang_data').delete().eq('id', id.toString());
+            } catch (e) {
+                console.warn("Gagal hapus item di Supabase:", e);
+            }
+        }
     });
 
     if (scanInput) scanInput.onkeydown = (e) => { if (e.key === 'Enter') window.tambahResi(); };
