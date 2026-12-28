@@ -613,7 +613,6 @@
             object-fit: cover !important;
             border-radius: 0 !important;
         }
-        /* Sembunyikan kotak & lapisan gelap tengah dari html5-qrcode */
         #qr-shaded-region {
             display: none !important;
         }
@@ -624,8 +623,36 @@
             color: var(--text-dim);
             font-size: 14px;
             transition: all 0.2s ease;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+            -webkit-tap-highlight-color: rgba(96, 165, 250, 0.25);
         }
-        .autocomplete-items div:hover { background: rgba(255,255,255,0.1); color: white; padding-left: 20px; }
+        .autocomplete-items {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            z-index: 950;
+            background: rgba(15, 23, 42, 0.96);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            max-height: 240px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+            display: none;
+        }
+        .autocomplete-items div.active-store {
+            background: rgba(59, 130, 246, 0.22);
+            color: #ffffff;
+            font-weight: 700;
+        }
+        .autocomplete-items div:hover { background: rgba(255,255,255,0.12); color: white; padding-left: 18px; }
         .autocomplete-items div:last-child { border-bottom: none; }
 
         /* --- STYLING KALKULATOR HPP (TERINTEGRASI) --- */
@@ -700,6 +727,8 @@
             margin: 0;
             padding: 4px 0;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
         }
         .hpp-dropdown-list li {
             padding: 11px 14px;
@@ -707,6 +736,11 @@
             color: var(--text-dim);
             cursor: pointer;
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            user-select: none;
+            -webkit-tap-highlight-color: rgba(96, 165, 250, 0.25);
         }
         .hpp-dropdown-list li:hover {
             background: rgba(255, 255, 255, 0.1);
@@ -723,17 +757,6 @@
         }
         .hpp-combobox.open {
             z-index: 60;
-        }
-        .hpp-dropdown-list {
-            touch-action: pan-y;
-            -webkit-overflow-scrolling: touch;
-        }
-        .hpp-dropdown-list li {
-            min-height: 44px;
-            display: flex;
-            align-items: center;
-            user-select: none;
-            -webkit-tap-highlight-color: rgba(96, 165, 250, 0.25);
         }
         #hpp-toast {
             position: fixed;
@@ -950,28 +973,6 @@
                     - 📷 <b>Fix Kamera Scanner:</b> Menambahkan fungsi buka/tutup kamera, putar kamera, dan senter menggunakan Html5Qrcode.
                 </div>
             </div>
-            <div style="border-left: 2px solid #06b6d4; padding-left: 15px;">
-                <div style="font-size: 11px; color: #67e8f9; font-weight: 700;">v12.6.1 LITE</div>
-                <div style="font-weight: bold; font-size: 14px; color: white;">Kombinasi Beep + Audio Kustom</div>
-                <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
-                    - 🔔 <b>Kombinasi Beep + Audio Kustom:</b> Memutar nada beep terlebih dahulu lalu langsung diikuti audio kustom yang sudah diunggah.
-                </div>
-            </div>
-            <div style="border-left: 2px solid #10b981; padding-left: 15px;">
-                <div style="font-size: 11px; color: #34d399; font-weight: 700;">v12.6 LITE</div>
-                <div style="font-weight: bold; font-size: 14px; color: white;">Fix Analisis AI, Tombol Stop Audio & IndexedDB</div>
-                <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
-                    - ✨ Upgrade endpoint ke <code>gemini-2.0-flash</code> lengkap dengan fallback analisis statistik lokal otomatis.<br>
-                    - ⏹ Tombol Stop Audio & penyimpanan permanen audio kustom di IndexedDB.
-                </div>
-            </div>
-            <div style="border-left: 2px solid #64748b; padding-left: 15px;">
-                <div style="font-size: 11px; color: #94a3b8; font-weight: 700;">v12.0–12.5 LITE</div>
-                <div style="font-weight: bold; font-size: 14px; color: white;">Supabase Realtime, Native C++, Tema & Voice</div>
-                <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
-                    - Sinkronisasi cloud Supabase, pemindai kamera, blacklist resi cancel, dan kustomisasi tema/suara.
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -1002,7 +1003,7 @@
         <span>Scanner</span>
     </div>
     <div class="nav-item" onclick="window.showPage('settings')" id="nav-settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         <span>Atur</span>
     </div>
     <div class="nav-item" onclick="window.showPage('info')" id="nav-info">
@@ -1117,7 +1118,6 @@
             <button type="button" onclick="window.openHppAddProduct()" class="success-btn" style="width:auto; margin:0; padding:8px 14px; font-size:12px;">+ Tambah Produk</button>
         </div>
 
-        <!-- Baris 1: Nama Produk (Kombinasi hingga 3 produk) & Size -->
         <div class="hpp-grid-3">
             <div style="display:flex; flex-direction:column; gap:12px;">
                 <div class="hpp-combobox" id="hpp-product-combobox">
@@ -1174,13 +1174,11 @@
             </div>
         </div>
 
-        <!-- Modal Dasar -->
         <div class="hpp-soft-box">
             <span style="font-size:12.5px; font-weight:700; color:#bfdbfe;">Harga Modal Dasar (HPP Awal)</span>
             <span id="hpp-modal-display" style="font-size:1.05rem; font-weight:800; color:#fff;">Rp 0</span>
         </div>
 
-        <!-- Konversi Harga Pajang -->
         <div class="hpp-conv-card">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
                 <span style="font-size:12px; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:0.5px;">⚡ Konversi Harga Pajang</span>
@@ -1209,7 +1207,6 @@
             </div>
         </div>
 
-        <!-- Baris 2: Harga Pajang & Potongan % -->
         <div class="hpp-grid-3" style="margin-top:16px;">
             <div>
                 <label for="hpp-harga-pajang">Harga Pajang (Rp)</label>
@@ -1221,13 +1218,11 @@
             </div>
         </div>
 
-        <!-- Baris 3: Pengurangan Nilai -->
         <div style="margin-top:14px;">
             <label for="hpp-pengurangan">Pengurangan Nilai (Rp) <span style="font-size:10px; text-transform:none; color:var(--text-dim); font-weight:normal;">(opsional)</span></label>
             <input type="number" id="hpp-pengurangan" step="any" placeholder="Kosong (opsional)">
         </div>
 
-        <!-- Hasil Akhir -->
         <div class="hpp-result-box">
             <div>
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
@@ -1242,7 +1237,6 @@
             </div>
         </div>
 
-        <!-- Tombol Aksi -->
         <div class="row" style="margin-top:12px;">
             <button type="button" id="hpp-copy-btn" class="primary-btn" style="margin-top:0;">📋 Salin Hasil</button>
             <button type="button" id="hpp-reset-btn" style="margin-top:0; background:rgba(255,255,255,0.12);">🔄 Reset Isian</button>
@@ -1331,106 +1325,29 @@
         </div>
     </div>
 
-    <div class="box">
-        <label>🔊 Pengaturan Sound, Custom Audio & Voice</label>
-        <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 0; margin-bottom: 12px;">
-            Pilih nada beep, unggah audio sendiri (.mp3/.wav/.ogg), gunakan kombinasi <b>Beep + Audio Kustom</b>, atau ubah kalimat voice sesuai keinginan Anda.
-        </p>
-        <button onclick="window.stopAllAudio()" class="red-btn" style="margin-top:0; margin-bottom:14px; padding:11px; font-size:13px;">⏹ Hentikan Semua Audio / Voice yang Sedang Diputar</button>
-
-        <div class="sound-row">
-            <div class="sound-row-title"><span>✅ Scan Berhasil</span></div>
-            <div class="sound-controls">
-                <select id="beep-select-success" onchange="window.updateSoundConfig('success')">
-                    <option value="ting">Ting Tinggi (Default)</option>
-                    <option value="double">Beep Ganda Cepat</option>
-                    <option value="chime">Chime Lembut</option>
-                    <option value="custom">Audio Kustom Saja</option>
-                    <option value="beep_custom">Beep + Audio Kustom</option>
-                    <option value="mute">Tanpa Beep (Voice Saja)</option>
-                </select>
-                <button class="sound-test-btn" onclick="window.testSound('success')">▶️ Tes</button>
-                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
+    <div class="box" style="position: relative; z-index: 50;">
+        <div class="row">
+            <div id="store-col">
+                <label>Pilih Toko</label>
+                <div style="position: relative;">
+                    <input id="store" type="text" placeholder="Ketik atau pilih toko..." value="TIKTOK CADDLE" autocomplete="off" style="padding-right: 40px; cursor: pointer;">
+                    <div style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #94a3b8;">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </div>
+                    <div id="store-autocomplete-list" class="autocomplete-items"></div>
+                </div>
             </div>
-            <div class="custom-file-wrap">
-                <label class="custom-file-label">📁 Upload Audio Berhasil<input type="file" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('success', this)"></label>
-                <span id="audio-name-success" style="font-size:11px; color:#34d399; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+            <div id="scan-col" class="admin-only">
+                <label>Scan / Manual</label>
+                <div style="position: relative; display: flex; gap: 8px;">
+                    <input id="scan" type="text" placeholder="Scan barcode di sini..." autocomplete="off">
+                    <button onclick="window.openScanner()" class="primary-btn" style="width: 50px; margin-top: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px;" title="Scan pakai kamera">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    </button>
+                </div>
             </div>
-            <input type="text" id="voice-text-success" placeholder="Teks voice berhasil (contoh: Oh yeah)" oninput="window.updateSoundConfig('success')" style="padding:10px 12px; font-size:13px;">
         </div>
-
-        <div class="sound-row">
-            <div class="sound-row-title"><span>⚠️ Scan Duplikat</span></div>
-            <div class="sound-controls">
-                <select id="beep-select-duplicate" onchange="window.updateSoundConfig('duplicate')">
-                    <option value="buzz">Buzz Rendah (Default)</option>
-                    <option value="double_low">Tet-Tet Ganda</option>
-                    <option value="siren">Sirine Singkat</option>
-                    <option value="custom">Audio Kustom Saja</option>
-                    <option value="beep_custom">Beep + Audio Kustom</option>
-                    <option value="mute">Tanpa Beep (Voice Saja)</option>
-                </select>
-                <button class="sound-test-btn" onclick="window.testSound('duplicate')">▶️ Tes</button>
-                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
-            </div>
-            <div class="custom-file-wrap">
-                <label class="custom-file-label">📁 Upload Audio Duplikat<input type="file" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('duplicate', this)"></label>
-                <span id="audio-name-duplicate" style="font-size:11px; color:#fbbf24; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-            </div>
-            <input type="text" id="voice-text-duplicate" placeholder="Teks voice duplikat (contoh: Sudah di scan)" oninput="window.updateSoundConfig('duplicate')" style="padding:10px 12px; font-size:13px;">
-        </div>
-
-        <div class="sound-row">
-            <div class="sound-row-title"><span>❌ Scan Tidak Terbaca / Salah</span></div>
-            <div class="sound-controls">
-                <select id="beep-select-error" onchange="window.updateSoundConfig('error')">
-                    <option value="error_buzz">Error Buzz (Default)</option>
-                    <option value="descending">Nada Turun</option>
-                    <option value="triple">Beep 3x Cepat</option>
-                    <option value="custom">Audio Kustom Saja</option>
-                    <option value="beep_custom">Beep + Audio Kustom</option>
-                    <option value="mute">Tanpa Beep (Voice Saja)</option>
-                </select>
-                <button class="sound-test-btn" onclick="window.testSound('error')">▶️ Tes</button>
-                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
-            </div>
-            <div class="custom-file-wrap">
-                <label class="custom-file-label">📁 Upload Audio Error<input type="file" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('error', this)"></label>
-                <span id="audio-name-error" style="font-size:11px; color:#f87171; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-            </div>
-            <input type="text" id="voice-text-error" placeholder="Teks voice salah (contoh: Format salah)" oninput="window.updateSoundConfig('error')" style="padding:10px 12px; font-size:13px;">
-        </div>
-
-        <div class="sound-row">
-            <div class="sound-row-title"><span>🚨 Scan Resi Cancel</span></div>
-            <div class="sound-controls">
-                <select id="beep-select-cancel" onchange="window.updateSoundConfig('cancel')">
-                    <option value="alarm">Alarm Keras (Default)</option>
-                    <option value="siren_long">Sirine Panjang</option>
-                    <option value="error_buzz">Error Buzz</option>
-                    <option value="custom">Audio Kustom Saja</option>
-                    <option value="beep_custom">Beep + Audio Kustom</option>
-                    <option value="mute">Tanpa Beep (Voice Saja)</option>
-                </select>
-                <button class="sound-test-btn" onclick="window.testSound('cancel')">▶️ Tes</button>
-                <button class="sound-stop-btn" onclick="window.stopAllAudio()" title="Stop Audio">⏹</button>
-            </div>
-            <div class="custom-file-wrap">
-                <label class="custom-file-label">📁 Upload Audio Cancel<input type="file" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('cancel', this)"></label>
-                <span id="audio-name-cancel" style="font-size:11px; color:#f87171; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-            </div>
-            <input type="text" id="voice-text-cancel" placeholder="Teks voice cancel (contoh: Resi cancel jangan dikirim)" oninput="window.updateSoundConfig('cancel')" style="padding:10px 12px; font-size:13px;">
-        </div>
-
-        <button onclick="window.resetSoundSettings()" style="background:rgba(255,255,255,0.1); color:white; margin-top:6px;">🔄 Reset Suara ke Default</button>
-    </div>
-</div>
-
-<div id="page-info" class="page">
-    <div class="box">
-        <label>📚 Panduan Penggunaan</label>
-        <p class="small" style="margin-bottom:10px; color:var(--text-dim);">Daftar fitur, tombol, letak menu, dan tata cara aplikasi.</p>
-        <button onclick="window.showUserGuide()" class="ai-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">📖 Buka Manual / User Guide</button>
+        <div id="status" style="margin-top:12px; font-weight:700; text-align:center; font-size:14px; color: var(--accent-blue);">Sistem Lite Siap</div>
     </div>
 
     <div class="box admin-only">
@@ -1497,86 +1414,113 @@
     </div>
 </div>
 
+<!-- HALAMAN SISTEM (INFO, MANUAL & AUDIO) -->
+<div id="page-info" class="page">
+    <div class="box">
+        <label>📖 Panduan & Informasi Sistem</label>
+        <p style="font-size:13px; color:var(--text-dim); margin-top:0;">
+            Akses cepat ke manual penggunaan, riwayat pembaruan, serta pengaturan suara & audio kustom saat scan resi.
+        </p>
+        <div class="row">
+            <button type="button" onclick="window.showUserGuide()" class="success-btn" style="margin-top:0;">📖 Manual & Tata Cara</button>
+            <button type="button" onclick="window.showChangelog()" class="primary-btn" style="margin-top:0;">📜 Riwayat Pembaruan</button>
+        </div>
+    </div>
+
+    <div class="box">
+        <label>🔊 Pengaturan Suara & Audio Kustom</label>
+        <p style="font-size:12.5px; color:var(--text-dim); margin-top:0; margin-bottom:12px;">
+            Pilih nada beep, teks voice, atau unggah file audio kustom untuk setiap status scan.
+        </p>
+
+        <div class="sound-row">
+            <div class="sound-row-title"><span>✅ Scan Berhasil</span><span id="audio-name-success" style="font-size:11px; color:#34d399;"></span></div>
+            <div class="sound-controls">
+                <select id="beep-select-success" onchange="window.updateSoundConfig('success')">
+                    <option value="ting">Nada Ting (Default)</option>
+                    <option value="double">Nada Ganda</option>
+                    <option value="chime">Chime</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="mute">Senyap</option>
+                </select>
+                <button type="button" class="sound-test-btn" onclick="window.testSound('success')">▶ Tes</button>
+                <button type="button" class="sound-stop-btn" onclick="window.stopAllAudio()">⏹</button>
+            </div>
+            <input type="text" id="voice-text-success" placeholder="Teks voice (contoh: Berhasil)" onchange="window.updateSoundConfig('success')">
+            <div class="custom-file-wrap">
+                <label class="custom-file-label" for="custom-audio-success">📁 Unggah Audio Berhasil</label>
+                <input type="file" id="custom-audio-success" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('success', this)">
+            </div>
+        </div>
+
+        <div class="sound-row">
+            <div class="sound-row-title"><span>⚠️ Resi Duplikat</span><span id="audio-name-duplicate" style="font-size:11px; color:#fbbf24;"></span></div>
+            <div class="sound-controls">
+                <select id="beep-select-duplicate" onchange="window.updateSoundConfig('duplicate')">
+                    <option value="buzz">Buzz (Default)</option>
+                    <option value="double_low">Double Low</option>
+                    <option value="siren">Siren</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="mute">Senyap</option>
+                </select>
+                <button type="button" class="sound-test-btn" onclick="window.testSound('duplicate')">▶ Tes</button>
+                <button type="button" class="sound-stop-btn" onclick="window.stopAllAudio()">⏹</button>
+            </div>
+            <input type="text" id="voice-text-duplicate" placeholder="Teks voice (contoh: Duplikat)" onchange="window.updateSoundConfig('duplicate')">
+            <div class="custom-file-wrap">
+                <label class="custom-file-label" for="custom-audio-duplicate">📁 Unggah Audio Duplikat</label>
+                <input type="file" id="custom-audio-duplicate" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('duplicate', this)">
+            </div>
+        </div>
+
+        <div class="sound-row">
+            <div class="sound-row-title"><span>❌ Format Salah</span><span id="audio-name-error" style="font-size:11px; color:#f87171;"></span></div>
+            <div class="sound-controls">
+                <select id="beep-select-error" onchange="window.updateSoundConfig('error')">
+                    <option value="error_buzz">Error Buzz (Default)</option>
+                    <option value="descending">Descending</option>
+                    <option value="triple">Triple</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="mute">Senyap</option>
+                </select>
+                <button type="button" class="sound-test-btn" onclick="window.testSound('error')">▶ Tes</button>
+                <button type="button" class="sound-stop-btn" onclick="window.stopAllAudio()">⏹</button>
+            </div>
+            <input type="text" id="voice-text-error" placeholder="Teks voice (contoh: Format salah)" onchange="window.updateSoundConfig('error')">
+            <div class="custom-file-wrap">
+                <label class="custom-file-label" for="custom-audio-error">📁 Unggah Audio Format Salah</label>
+                <input type="file" id="custom-audio-error" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('error', this)">
+            </div>
+        </div>
+
+        <div class="sound-row">
+            <div class="sound-row-title"><span>🚨 Resi Cancel</span><span id="audio-name-cancel" style="font-size:11px; color:#f87171;"></span></div>
+            <div class="sound-controls">
+                <select id="beep-select-cancel" onchange="window.updateSoundConfig('cancel')">
+                    <option value="alarm">Alarm (Default)</option>
+                    <option value="siren_long">Siren Panjang</option>
+                    <option value="beep_custom">Beep + Audio Kustom</option>
+                    <option value="custom">Audio Kustom Saja</option>
+                    <option value="mute">Senyap</option>
+                </select>
+                <button type="button" class="sound-test-btn" onclick="window.testSound('cancel')">▶ Tes</button>
+                <button type="button" class="sound-stop-btn" onclick="window.stopAllAudio()">⏹</button>
+            </div>
+            <input type="text" id="voice-text-cancel" placeholder="Teks voice (contoh: Resi cancel jangan dikirim)" onchange="window.updateSoundConfig('cancel')">
+            <div class="custom-file-wrap">
+                <label class="custom-file-label" for="custom-audio-cancel">📁 Unggah Audio Cancel</label>
+                <input type="file" id="custom-audio-cancel" accept="audio/*" style="display:none" onchange="window.uploadCustomAudio('cancel', this)">
+            </div>
+        </div>
+
+        <button type="button" onclick="window.resetSoundSettings()" class="red-btn">🔄 Reset Pengaturan Suara & Audio</button>
+    </div>
+</div>
+
 <script>
-    // --- KONFIGURASI GLOBAL & SUPABASE ---
-    const APP_VERSION = "12.7";
-    const SUPABASE_URL = "https://nbrjiefyiodfansdeckz.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_FUW2oVBLXpCMMWIUQXhZ8A_oYbgaLs2";
-
-    const isSupabaseKeyConfigured = () => {
-        if (!SUPABASE_KEY || SUPABASE_KEY.includes("ISI_") || SUPABASE_KEY.length < 40) return false;
-        return true;
-    };
-
-    let supabaseClient = null;
-    try {
-        if (isSupabaseKeyConfigured() && window.supabase && typeof window.supabase.createClient === 'function') {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-                auth: { persistSession: false, autoRefreshToken: false }
-            });
-        }
-    } catch (e) {
-        console.warn("Supabase JS init gagal:", e);
-    }
-
-    const supabaseRestFetch = async (path, options = {}) => {
-        if (!isSupabaseKeyConfigured()) {
-            throw new Error("SUPABASE_KEY belum lengkap. Silakan isi Publishable/anon key lengkap dari Supabase Dashboard.");
-        }
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-            ...options,
-            headers: {
-                "apikey": SUPABASE_KEY,
-                "Authorization": `Bearer ${SUPABASE_KEY}`,
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-                ...(options.headers || {})
-            }
-        });
-        if (!res.ok) {
-            const errText = await res.text().catch(() => '');
-            if (res.status === 401) {
-                throw new Error("API Key Supabase tidak valid (401). Periksa kembali SUPABASE_KEY di index.html.");
-            }
-            throw new Error(`HTTP ${res.status} ${errText}`);
-        }
-        return res.status === 204 ? null : await res.json();
-    };
-
-    // --- ELEMEN DOM & STATE GLOBAL ---
-    const scanInput = document.getElementById('scan');
-    const searchInput = document.getElementById('search');
-    const storeSelect = document.getElementById('store');
-
-    let data = [];
-    let cancelledResi = [];
-    let isAdmin = false;
-    let isScreenLocked = true;
-    let activePage = 'scan-resi';
-    let performanceChart = null;
-    let latestUpdateUrl = '';
-    let scanDelayMs = 1500;
-    let html5QrCode = null;
-    let currentFacingMode = "environment";
-    let isFlashlightOn = false;
-    let isScanCooldown = false;
-    let storeInfo = {
-        name: "GUDANG CIBADUYUT LAMA 85",
-        address: "Jl. Raya Cibaduyut Lama No.85",
-        theme: "default",
-        customColor: null,
-        customBgBase64: null,
-        cancelledResi: []
-    };
-
-    const themeBackgrounds = {
-        default: "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')",
-        neon: "url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1920&q=80')",
-        forest: "url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=80')",
-        sunset: "url('https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?auto=format&fit=crop&w=1920&q=80')",
-        rose: "url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80')"
-    };
-
     // --- SAFE STORAGE HELPER ---
     const memStorage = {};
     const safeStorage = {
@@ -1588,356 +1532,6 @@
             try { localStorage.setItem(k, String(v)); } catch (e) {}
         }
     };
-
-    // --- HELPER UI & MODAL ---
-    window.showAlert = (msg) => {
-        const overlay = document.getElementById('modal-overlay');
-        const titleEl = document.getElementById('modal-title');
-        const msgEl = document.getElementById('modal-msg');
-        const confirmBtn = document.getElementById('modal-confirm');
-        const cancelBtn = document.getElementById('modal-cancel');
-        if (!overlay || !msgEl) return alert(msg);
-        if (titleEl) titleEl.innerText = 'Informasi';
-        msgEl.innerText = msg;
-        if (confirmBtn) confirmBtn.style.display = 'none';
-        if (cancelBtn) cancelBtn.innerText = 'Tutup';
-        overlay.style.display = 'flex';
-    };
-
-    window.openModal = (msg, onConfirm) => {
-        const overlay = document.getElementById('modal-overlay');
-        const titleEl = document.getElementById('modal-title');
-        const msgEl = document.getElementById('modal-msg');
-        const confirmBtn = document.getElementById('modal-confirm');
-        const cancelBtn = document.getElementById('modal-cancel');
-        if (!overlay) { if (confirm(msg) && onConfirm) onConfirm(); return; }
-        if (titleEl) titleEl.innerText = 'Konfirmasi';
-        if (msgEl) msgEl.innerText = msg;
-        if (confirmBtn) {
-            confirmBtn.style.display = 'block';
-            confirmBtn.onclick = () => { window.closeModal(); if (onConfirm) onConfirm(); };
-        }
-        if (cancelBtn) cancelBtn.innerText = 'Batal';
-        overlay.style.display = 'flex';
-    };
-
-    window.closeModal = () => {
-        const overlay = document.getElementById('modal-overlay');
-        if (overlay) overlay.style.display = 'none';
-    };
-
-    const getKurir = (resi) => {
-        if (window.AndroidNative && typeof window.AndroidNative.detectCourierNative === 'function') {
-            try { return window.AndroidNative.detectCourierNative(resi); } catch (e) {}
-        }
-        const r = (resi || '').toUpperCase();
-        if (r.startsWith('SPX')) return 'Shopee Xpress';
-        if (r.startsWith('JX') || r.startsWith('JP')) return 'J&T Express';
-        if (r.startsWith('00') || r.startsWith('10')) return 'SiCepat';
-        if (r.length >= 8) return 'Ekspedisi';
-        return 'Other';
-    };
-
-    const voice = (text) => {
-        if (window.AndroidNative && typeof window.AndroidNative.speak === 'function') {
-            window.AndroidNative.speak(text);
-        } else if ('speechSynthesis' in window) {
-            try {
-                window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance(text);
-                u.lang = 'id-ID';
-                window.speechSynthesis.speak(u);
-            } catch (e) {}
-        }
-    };
-
-    const triggerScanFeedback = (type) => {
-        if (window.AndroidNative) {
-            if (type === 'success') window.AndroidNative.beepSuccess?.();
-            else if (type === 'duplicate') window.AndroidNative.beepWarning?.();
-            else window.AndroidNative.beepError?.();
-        }
-    };
-
-    // --- FUNGSI KAMERA SCANNER (HTML5-QRCODE) ---
-    window.openScanner = async () => {
-        const overlay = document.getElementById('camera-overlay');
-        if (!overlay) return;
-        overlay.style.display = 'flex';
-
-        if (typeof Html5Qrcode === 'undefined') {
-            window.showAlert("Library kamera (html5-qrcode) belum termuat. Periksa koneksi internet.");
-            overlay.style.display = 'none';
-            return;
-        }
-
-        try {
-            if (html5QrCode) {
-                await html5QrCode.stop().catch(() => {});
-                html5QrCode.clear();
-            }
-            html5QrCode = new Html5Qrcode("qr-reader");
-            isFlashlightOn = false;
-            const flashBtn = document.getElementById('btn-flashlight');
-            if (flashBtn) flashBtn.innerText = '🔦 Senter';
-
-            // Langsung gunakan facingMode (lebih stabil untuk kamera HP di WebView Android)
-            // Fallback ke daftar kamera hanya jika facingMode gagal
-            // Hapus qrbox agar seluruh layar penuh menjadi area scan tanpa kotak di tengah
-            const qrConfig = {
-                fps: 12
-            };
-
-            const onScanSuccess = (decodedText) => {
-                if (isScanCooldown || !decodedText) return;
-                isScanCooldown = true;
-                if (scanInput) {
-                    scanInput.value = decodedText.trim();
-                    window.tambahResi();
-                }
-                setTimeout(() => { isScanCooldown = false; }, scanDelayMs);
-            };
-
-            try {
-                await html5QrCode.start(
-                    { facingMode: { exact: currentFacingMode } },
-                    qrConfig,
-                    onScanSuccess,
-                    () => {}
-                );
-            } catch (exactErr) {
-                try {
-                    // Coba tanpa 'exact' (misal di HP yang hanya punya 1 kamera / emulator)
-                    await html5QrCode.start(
-                        { facingMode: currentFacingMode },
-                        qrConfig,
-                        onScanSuccess,
-                        () => {}
-                    );
-                } catch (facingErr) {
-                    // Fallback terakhir: ambil ID kamera pertama yang terdeteksi
-                    const devices = await Html5Qrcode.getCameras();
-                    if (devices && devices.length > 0) {
-                        await html5QrCode.start(
-                            devices[0].id,
-                            qrConfig,
-                            onScanSuccess,
-                            () => {}
-                        );
-                    } else {
-                        throw facingErr;
-                    }
-                }
-            }
-        } catch (err) {
-            console.warn("Gagal membuka kamera:", err);
-            overlay.style.display = 'none';
-            const errMsg = String(err || '');
-            if (errMsg.includes('NotFoundError') || errMsg.includes('Requested device not found')) {
-                window.showAlert("Kamera tidak ditemukan pada perangkat ini. Silakan gunakan input manual atau scanner barcode USB/Bluetooth.");
-            } else if (errMsg.includes('NotAllowedError') || errMsg.includes('Permission')) {
-                window.showAlert("Izin kamera ditolak. Buka Pengaturan HP → Aplikasi → Scanner Gudang → Izin → Kamera → Izinkan.");
-            } else {
-                window.showAlert("Gagal mengakses kamera (" + errMsg + "). Tutup aplikasi lain yang mungkin sedang memakai kamera, lalu coba lagi.");
-            }
-        }
-    };
-
-    window.closeScanner = async () => {
-        const overlay = document.getElementById('camera-overlay');
-        if (html5QrCode) {
-            try {
-                await html5QrCode.stop();
-                html5QrCode.clear();
-            } catch (e) {}
-            html5QrCode = null;
-        }
-        isFlashlightOn = false;
-        isScanCooldown = false;
-        if (overlay) overlay.style.display = 'none';
-    };
-
-    window.switchCamera = async () => {
-        currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
-        if (html5QrCode) {
-            await window.closeScanner();
-            await window.openScanner();
-        }
-    };
-
-    window.toggleFlashlight = async () => {
-        if (!html5QrCode) return;
-        try {
-            isFlashlightOn = !isFlashlightOn;
-            await html5QrCode.applyVideoConstraints({
-                advanced: [{ torch: isFlashlightOn }]
-            });
-            const flashBtn = document.getElementById('btn-flashlight');
-            if (flashBtn) flashBtn.innerText = isFlashlightOn ? '💡 Matikan' : '🔦 Senter';
-        } catch (e) {
-            isFlashlightOn = false;
-            window.showAlert("Senter tidak didukung pada kamera atau perangkat ini.");
-        }
-    };
-
-    window.setScanDelay = (mode, ms) => {
-        scanDelayMs = ms;
-        safeStorage.setItem('scanDelayMode', mode);
-        safeStorage.setItem('scanDelayMs', ms);
-        window.applyScanDelayUI();
-    };
-
-    const isNewerVersion = (latest, current) => {
-        const a = String(latest || '0').split('.').map(Number);
-        const b = String(current || '0').split('.').map(Number);
-        for (let i = 0; i < Math.max(a.length, b.length); i++) {
-            const x = a[i] || 0, y = b[i] || 0;
-            if (x > y) return true;
-            if (x < y) return false;
-        }
-        return false;
-    };
-
-    window.applyRoleUI = () => {
-        document.querySelectorAll('.admin-only').forEach(el => {
-            el.style.display = isAdmin ? '' : 'none';
-        });
-    };
-
-    window.verifyAdmin = () => {
-        const pass = (document.getElementById('admin-pass')?.value || '').trim();
-        let ok = (pass === 'admin123' || pass === 'gudang85');
-        if (!ok && window.AndroidNative && typeof window.AndroidNative.verifyAdminNative === 'function') {
-            try { ok = window.AndroidNative.verifyAdminNative(pass); } catch (e) {}
-        }
-        if (ok) {
-            isAdmin = true;
-            isScreenLocked = false;
-            document.getElementById('lock-screen-overlay').style.display = 'none';
-            window.applyRoleUI();
-            window.pastikanFokus();
-        } else {
-            const err = document.getElementById('login-error-msg');
-            if (err) err.style.display = 'block';
-        }
-    };
-
-    window.enterGuestMode = () => {
-        isAdmin = false;
-        isScreenLocked = false;
-        document.getElementById('lock-screen-overlay').style.display = 'none';
-        window.applyRoleUI();
-    };
-
-    window.lockApp = () => {
-        isScreenLocked = true;
-        document.getElementById('lock-screen-overlay').style.display = 'flex';
-    };
-
-    window.applyScanDelayUI = () => {
-        const savedMode = safeStorage.getItem('scanDelayMode') || 'medium';
-        const savedMs = parseInt(safeStorage.getItem('scanDelayMs') || '1500', 10);
-        if (!isNaN(savedMs)) scanDelayMs = savedMs;
-        document.querySelectorAll('.speed-card[data-speed]').forEach(card => {
-            card.classList.toggle('active', card.getAttribute('data-speed') === savedMode);
-        });
-        const info = document.getElementById('scan-delay-info');
-        if (info) info.innerText = `Mode aktif: ${savedMode.replace('_', ' ')} (${(scanDelayMs / 1000).toFixed(2)} detik)`;
-    };
-
-    window.applySoundSettingsUI = () => {};
-    window.stopAllAudio = () => { try { window.speechSynthesis?.cancel(); } catch (e) {} };
-    const loadAllCustomAudiosFromDB = async () => {};
-
-    const loadLocalCache = () => {
-        try {
-            const cached = JSON.parse(safeStorage.getItem('gudangData') || '[]');
-            if (Array.isArray(cached)) data = cached;
-        } catch (e) {}
-        window.render();
-    };
-
-    const setCloudStatus = (online, text) => {
-        const authEl = document.getElementById('auth-status');
-        const syncEl = document.getElementById('sync-status');
-        if (authEl) {
-            authEl.innerText = text;
-            authEl.style.background = online ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
-        }
-        if (syncEl) {
-            syncEl.innerText = online ? 'TERHUBUNG KE SUPABASE' : 'OFFLINE / GAGAL';
-            syncEl.style.color = online ? '#34d399' : '#fbbf24';
-        }
-    };
-
-    const fetchAllFromSupabase = async () => {
-        let cfg = null;
-        if (supabaseClient) {
-            try {
-                const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
-                if (!error && setRow && setRow.config) cfg = setRow.config;
-            } catch (e) {}
-        }
-        if (!cfg) {
-            const rows = await supabaseRestFetch('settings?id=eq.main&select=config');
-            if (Array.isArray(rows) && rows[0] && rows[0].config) cfg = rows[0].config;
-        }
-        if (cfg) {
-            storeInfo = { ...storeInfo, ...cfg };
-            cancelledResi = Array.isArray(storeInfo.cancelledResi) ? storeInfo.cancelledResi : [];
-            window.updateHeaderDisplay();
-            window.renderCancelResi();
-            window.applyThemeStyle(storeInfo.theme || 'default', storeInfo.customColor, !!storeInfo.customBgBase64, storeInfo.customBgBase64);
-        }
-    };
-
-    const saveSettingsToSupabase = async () => {
-        try {
-            if (supabaseClient) {
-                await supabaseClient.from('settings').upsert({ id: 'main', config: storeInfo });
-            } else {
-                await supabaseRestFetch('settings?id=eq.main', {
-                    method: 'PATCH',
-                    body: JSON.stringify({ config: storeInfo })
-                });
-            }
-        } catch (e) {}
-    };
-
-    const initSupabaseSync = async () => {
-        try {
-            await fetchAllFromSupabase();
-            setCloudStatus(true, 'SUPABASE REALTIME AKTIF');
-        } catch (e) {
-            console.warn("Supabase sync offline:", e.message || e);
-            setCloudStatus(false, 'MODE OFFLINE (PERIKSA API KEY)');
-        }
-    };
-
-    window.openUpdateLink = () => {
-        if (!latestUpdateUrl) return window.showAlert('Link unduhan belum tersedia.');
-        if (window.AndroidNative && typeof window.AndroidNative.openBrowser === 'function') {
-            window.AndroidNative.openBrowser(latestUpdateUrl);
-        } else {
-            window.location.href = latestUpdateUrl;
-        }
-    };
-
-    window.copyUpdateLink = () => {
-        if (!latestUpdateUrl) return;
-        const ta = document.createElement('textarea');
-        ta.value = latestUpdateUrl;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        window.showAlert('Link download disalin!');
-    };
-
-    window.showChangelog = () => { const el = document.getElementById('changelog-overlay'); if (el) el.style.display = 'flex'; };
-    window.closeChangelog = () => { const el = document.getElementById('changelog-overlay'); if (el) el.style.display = 'none'; };
-    window.showUserGuide = () => { const el = document.getElementById('user-guide-overlay'); if (el) el.style.display = 'flex'; };
-    window.closeUserGuide = () => { const el = document.getElementById('user-guide-overlay'); if (el) el.style.display = 'none'; };
 
     // --- INDEXEDDB HELPER UNTUK PENYIMPANAN PERMANEN CUSTOM AUDIO ---
     const AUDIO_DB_NAME = 'ScannerAudioDB';
@@ -1956,29 +1550,708 @@
         req.onerror = (e) => reject(e.target.error);
     });
 
+    const saveAudioToDB = async (key, dataUrl, fileName) => {
+        try {
+            const db = await openAudioDB();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+                tx.objectStore(AUDIO_STORE_NAME).put({ dataUrl, fileName }, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+            return true;
+        } catch (e) { return false; }
+    };
+
+    const getAudioFromDB = async (key) => {
+        try {
+            const db = await openAudioDB();
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
+                const req = tx.objectStore(AUDIO_STORE_NAME).get(key);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        } catch (e) { return null; }
+    };
+
+    const clearAudioDB = async () => {
+        try {
+            const db = await openAudioDB();
+            await new Promise((resolve) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+                tx.objectStore(AUDIO_STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+            });
+        } catch (e) {}
+    };
+
+    // --- KONFIGURASI SUPABASE ---
+    const SUPABASE_URL = 'https://nbrjiefyiodfansdeckz.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_FUW2oVBLXpCMMWIUQXhZ8A_oYbgaLs2';
+    
+    let supabaseClient = null;
+    try {
+        if (window.supabase && window.supabase.createClient) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        }
+    } catch (e) {}
+
+    const apiKey = "AIzaSyB_vu31VxYwLNaRncrVRmj9Tkmmra5Ep_A"; 
+
+    let data = [];
+    let storeInfo = { name: "GUDANG CIBADUYUT LAMA 85", address: "Jl. Raya Cibaduyut Lama No.85" };
+    let cancelledResi = [];
+    let performanceChart = null;
+    let activePage = 'scan-resi';
+    let isAdmin = safeStorage.getItem('isAdmin') === 'true';
+    let isScreenLocked = safeStorage.getItem('isScreenLocked') !== 'false';
+
+    // --- PENGATURAN JEDA SCAN RESI ---
+    let scanDelayMode = safeStorage.getItem('scanDelayMode') || 'medium';
+    let scanDelayMs = Number(safeStorage.getItem('scanDelayMs')) || 1500;
+    const speedLabels = {
+        slow: 'Slow (2.0 detik)',
+        medium: 'Medium (1.5 detik)',
+        fast: 'Fast (0.8 detik)',
+        very_fast: 'Very Fast (0.35 detik)'
+    };
+
+    window.applyScanDelayUI = () => {
+        document.querySelectorAll('.speed-card[data-speed]').forEach(card => {
+            card.classList.toggle('active', card.getAttribute('data-speed') === scanDelayMode);
+        });
+        const infoEl = document.getElementById('scan-delay-info');
+        if (infoEl) infoEl.innerText = `Mode aktif: ${speedLabels[scanDelayMode] || (scanDelayMs + ' ms')}`;
+    };
+
+    window.setScanDelay = (mode, ms) => {
+        scanDelayMode = mode;
+        scanDelayMs = ms;
+        safeStorage.setItem('scanDelayMode', mode);
+        safeStorage.setItem('scanDelayMs', String(ms));
+        window.applyScanDelayUI();
+    };
+
+    // --- PENGATURAN SOUND, CUSTOM AUDIO & VOICE ---
+    const defaultSoundSettings = {
+        voiceChar: 'female',
+        success: { beep: 'ting', text: 'Berhasil', customName: '' },
+        duplicate: { beep: 'buzz', text: 'Duplikat', customName: '' },
+        error: { beep: 'error_buzz', text: 'Format salah', customName: '' },
+        cancel: { beep: 'alarm', text: 'Resi cancel jangan dikirim', customName: '' }
+    };
+
+    const customAudioCache = { success: null, duplicate: null, error: null, cancel: null };
+    let currentCustomAudio = null;
+    let customAudioDelayTimer = null;
+
+    let soundSettings = JSON.parse(JSON.stringify(defaultSoundSettings));
+    try {
+        const saved = safeStorage.getItem('soundSettings');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            soundSettings = {
+                ...defaultSoundSettings,
+                ...parsed,
+                success: { ...defaultSoundSettings.success, ...(parsed.success || {}) },
+                duplicate: { ...defaultSoundSettings.duplicate, ...(parsed.duplicate || {}) },
+                error: { ...defaultSoundSettings.error, ...(parsed.error || {}) },
+                cancel: { ...defaultSoundSettings.cancel, ...(parsed.cancel || {}) }
+            };
+        }
+    } catch (e) {}
+
+    const saveSoundSettings = () => {
+        const metaOnly = {
+            voiceChar: soundSettings.voiceChar,
+            success: { beep: soundSettings.success.beep, text: soundSettings.success.text, customName: soundSettings.success.customName || '' },
+            duplicate: { beep: soundSettings.duplicate.beep, text: soundSettings.duplicate.text, customName: soundSettings.duplicate.customName || '' },
+            error: { beep: soundSettings.error.beep, text: soundSettings.error.text, customName: soundSettings.error.customName || '' },
+            cancel: { beep: soundSettings.cancel.beep, text: soundSettings.cancel.text, customName: soundSettings.cancel.customName || '' }
+        };
+        safeStorage.setItem('soundSettings', JSON.stringify(metaOnly));
+    };
+
+    const loadAllCustomAudiosFromDB = async () => {
+        for (const type of ['success', 'duplicate', 'error', 'cancel']) {
+            const saved = await getAudioFromDB(type);
+            if (saved && saved.dataUrl) {
+                customAudioCache[type] = saved.dataUrl;
+                if (saved.fileName) soundSettings[type].customName = saved.fileName;
+            }
+        }
+        window.applySoundSettingsUI();
+    };
+
+    window.applySoundSettingsUI = () => {
+        document.querySelectorAll('.voice-char-card').forEach(c => {
+            c.classList.toggle('active', c.getAttribute('data-char') === soundSettings.voiceChar);
+        });
+        ['success', 'duplicate', 'error', 'cancel'].forEach(type => {
+            const sel = document.getElementById('beep-select-' + type);
+            const inp = document.getElementById('voice-text-' + type);
+            const nm = document.getElementById('audio-name-' + type);
+            if (sel) sel.value = soundSettings[type].beep;
+            if (inp) inp.value = soundSettings[type].text;
+            if (nm) nm.innerText = soundSettings[type].customName ? `✓ ${soundSettings[type].customName}` : '';
+        });
+    };
+
+    window.stopAllAudio = () => {
+        if (customAudioDelayTimer) { clearTimeout(customAudioDelayTimer); customAudioDelayTimer = null; }
+        if (currentCustomAudio) {
+            try { currentCustomAudio.pause(); currentCustomAudio.currentTime = 0; } catch (e) {}
+            currentCustomAudio = null;
+        }
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    };
+
+    window.setVoiceCharacter = (char) => {
+        soundSettings.voiceChar = char;
+        saveSoundSettings();
+        window.applySoundSettingsUI();
+        voice(char === 'male' ? 'Suara laki laki dewasa aktif' : (char === 'child' ? 'Suara anak kecil aktif' : 'Suara perempuan aktif'));
+    };
+
+    window.updateSoundConfig = (type) => {
+        const sel = document.getElementById('beep-select-' + type);
+        const inp = document.getElementById('voice-text-' + type);
+        if (sel) soundSettings[type].beep = sel.value;
+        if (inp) soundSettings[type].text = inp.value;
+        saveSoundSettings();
+    };
+
+    window.uploadCustomAudio = (type, inputEl) => {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+            const dataUrl = ev.target.result;
+            customAudioCache[type] = dataUrl;
+            soundSettings[type].customName = file.name;
+            if (soundSettings[type].beep !== 'beep_custom') soundSettings[type].beep = 'beep_custom';
+            await saveAudioToDB(type, dataUrl, file.name);
+            saveSoundSettings();
+            window.applySoundSettingsUI();
+            inputEl.value = '';
+            window.showAlert(`Audio kustom "${file.name}" berhasil disimpan permanen!`);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.resetSoundSettings = async () => {
+        window.stopAllAudio();
+        soundSettings = JSON.parse(JSON.stringify(defaultSoundSettings));
+        customAudioCache.success = null; customAudioCache.duplicate = null;
+        customAudioCache.error = null; customAudioCache.cancel = null;
+        await clearAudioDB();
+        saveSoundSettings();
+        window.applySoundSettingsUI();
+        window.showAlert("Pengaturan suara & audio kustom dikembalikan ke default!");
+    };
+
+    const playTone = (freq, duration, type = 'sine', delay = 0) => {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + duration);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + duration);
+        } catch (e) {}
+    };
+
+    const playDefaultBeepForCategory = (category) => {
+        if (category === 'success') {
+            if (window.AndroidNative) { window.AndroidNative.beepSuccess(); return; }
+            playTone(880, 0.16, 'sine');
+        } else if (category === 'duplicate') {
+            if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
+            playTone(150, 0.25, 'sawtooth');
+        } else if (category === 'error') {
+            if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
+            playTone(140, 0.28, 'sawtooth');
+        } else if (category === 'cancel') {
+            playTone(700, 0.12, 'sawtooth', 0); playTone(350, 0.14, 'sawtooth', 0.13);
+        } else { playTone(880, 0.15, 'sine'); }
+    };
+
+    const playCustomAudioFile = (category) => {
+        if (!customAudioCache[category]) return;
+        try {
+            currentCustomAudio = new Audio(customAudioCache[category]);
+            currentCustomAudio.onended = () => { currentCustomAudio = null; };
+            currentCustomAudio.play().catch(() => {});
+        } catch (e) {}
+    };
+
+    const playBeepByType = (category) => {
+        const cfg = soundSettings[category] || defaultSoundSettings.success;
+        if (cfg.beep === 'mute') return;
+        if (cfg.beep === 'custom' && customAudioCache[category]) {
+            window.stopAllAudio(); playCustomAudioFile(category); return;
+        }
+        if (cfg.beep === 'beep_custom') {
+            window.stopAllAudio(); playDefaultBeepForCategory(category);
+            if (customAudioCache[category]) {
+                customAudioDelayTimer = setTimeout(() => { playCustomAudioFile(category); customAudioDelayTimer = null; }, category === 'cancel' ? 300 : 220);
+            }
+            return;
+        }
+        switch (cfg.beep) {
+            case 'ting': if (window.AndroidNative && category === 'success') { window.AndroidNative.beepSuccess(); return; } playTone(880, 0.16, 'sine'); break;
+            case 'double': playTone(880, 0.08, 'sine', 0); playTone(1174, 0.1, 'sine', 0.11); break;
+            case 'chime': playTone(523, 0.12, 'triangle', 0); playTone(659, 0.12, 'triangle', 0.1); playTone(784, 0.2, 'triangle', 0.2); break;
+            case 'buzz': if (window.AndroidNative) { window.AndroidNative.beepError(); return; } playTone(150, 0.3, 'sawtooth'); break;
+            case 'double_low': playTone(200, 0.1, 'square', 0); playTone(160, 0.14, 'square', 0.13); break;
+            case 'siren': playTone(500, 0.12, 'sawtooth', 0); playTone(350, 0.15, 'sawtooth', 0.13); break;
+            case 'error_buzz': if (window.AndroidNative) { window.AndroidNative.beepError(); return; } playTone(140, 0.35, 'sawtooth'); break;
+            case 'descending': playTone(440, 0.1, 'sawtooth', 0); playTone(330, 0.1, 'sawtooth', 0.11); playTone(220, 0.18, 'sawtooth', 0.22); break;
+            case 'triple': playTone(300, 0.07, 'square', 0); playTone(300, 0.07, 'square', 0.1); playTone(300, 0.07, 'square', 0.2); break;
+            case 'alarm': playTone(700, 0.15, 'sawtooth', 0); playTone(350, 0.15, 'sawtooth', 0.16); playTone(700, 0.18, 'sawtooth', 0.32); break;
+            case 'siren_long': playTone(600, 0.25, 'sawtooth', 0); playTone(300, 0.3, 'sawtooth', 0.26); break;
+            default: playTone(880, 0.15, 'sine');
+        }
+    };
+
+    const getVoiceParams = () => {
+        if (soundSettings.voiceChar === 'male') return { pitch: 0.55, rate: 0.92 };
+        if (soundSettings.voiceChar === 'child') return { pitch: 1.55, rate: 1.15 };
+        return { pitch: 1.05, rate: 1.05 };
+    };
+
+    const voice = (t) => {
+        if (!t) return;
+        const { pitch, rate } = getVoiceParams();
+        if (window.AndroidNative && typeof window.AndroidNative.speakWithStyle === 'function') {
+            window.AndroidNative.speakWithStyle(t, pitch, rate); return;
+        }
+        if (window.AndroidNative) { window.AndroidNative.speak(t); return; }
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'id-ID'; u.pitch = pitch; u.rate = rate;
+        window.speechSynthesis.speak(u);
+    };
+
+    const triggerScanFeedback = (category) => {
+        playBeepByType(category);
+        const cfg = soundSettings[category] || defaultSoundSettings.success;
+        const txt = cfg.text ? cfg.text.trim() : '';
+        if (txt) voice(txt);
+    };
+
+    window.testSound = (category) => triggerScanFeedback(category);
+
+    if (!isScreenLocked) {
+        const lockOverlay = document.getElementById('lock-screen-overlay');
+        if (lockOverlay) lockOverlay.style.display = 'none';
+        const navLock = document.getElementById('nav-lock');
+        if (navLock) navLock.classList.remove('active');
+    }
+
+    let html5QrCode = null;
+    let isProcessingScan = false;
+    let isFlashlightOn = false;
+    let currentFacingMode = "environment";
+    let currentScanCallback = null;
+    let isContinuousScan = false;
+
+    const themeBackgrounds = {
+        'default': "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')",
+        'neon': "url('https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=1920&q=80')",
+        'forest': "url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=80')",
+        'sunset': "url('https://images.unsplash.com/photo-1472806426350-603610d85659?auto=format&fit=crop&w=1920&q=80')",
+        'rose': "url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80')"
+    };
+
+    const scanInput = document.getElementById('scan');
+    const storeSelect = document.getElementById('store');
+    const searchInput = document.getElementById('search');
+
+    if (safeStorage.getItem('lastSelectedStore') && storeSelect) {
+        storeSelect.value = safeStorage.getItem('lastSelectedStore');
+    }
+
+    const defaultStoreOptions = [
+        "TIKTOK CADDLE", "TIKTOK DELDEL", "TIKTOK ENZY KIDS", "TIKTOK FIORA", "TIKTOK KIDDOS", "TIKTOK KIRANA", "TIKTOK LOURES", "TIKTOK PAYPIS", "TIKTOK SHEIN KIDS", "TIKTOK TOPKNOT", "TIKTOK VELOCE",
+        "SHOPEE BEKIDS", "SHOPEE BUNNIES", "SHOPEE CADDLE", "SHOPEE DIAGON", "SHOPEE FK", "SHOPEE JENITS", "SHOPEE KEEPER", "SHOPEE KIFA", "SHOPEE LITTLEBEES", "SHOPEE LOURES", "SHOPEE MONDAY", "SHOPEE PAYPISS", "SHOPEE PICCALIO", "SHOPEE PICKLES", "SHOPEE PICKME", "SHOPEE PUFFIN", "SHOPEE SALLADA", "SHOPEE SEEKER", "SHOPEE SONI", "SHOPEE SYMUSS", "SHOPEE THANKMEN", "SHOPEE ZOULPAY",
+        "LAZADA LITTLEBEES", "LAZADA WINSTAR"
+    ];
+
+    let customStores = [];
+    let deletedStores = [];
+    let storeOptionsList = [...defaultStoreOptions];
+
+    const userGuideData = [
+        { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual.", keywords: "scan, resi, j&t, shopee, lazada, kamera" },
+        { title: "Kalkulator HPP & Harga Jual", location: "Menu 'HPP'", desc: "Hitung harga pajang dari HPP, potongan %, pengurangan nilai, margin laba bersih, serta tambah produk baru.", keywords: "hpp, diskon, harga pajang, laba, margin" },
+        { title: "Jeda Scan & Pengaturan Suara", location: "Menu 'Atur'", desc: "Atur kecepatan jeda scan kamera, pilih nada beep, unggah audio kustom, dan pilih karakter suara.", keywords: "jeda, speed, suara, beep, voice" },
+        { title: "Analisis AI Logistik", location: "Menu 'Scanner'", desc: "Menganalisis performa pengiriman hari ini dengan Gemini 2.0 Flash atau statistik lokal.", keywords: "ai, analisis, grafik" }
+    ];
+
+    // --- FUNGSI LOGIN & GUEST MODE ---
+    window.applyRoleUI = () => {
+        document.querySelectorAll('.admin-only').forEach(el => { el.style.display = isAdmin ? '' : 'none'; });
+        const storeCol = document.getElementById('store-col');
+        if (storeCol) storeCol.style.gridColumn = isAdmin ? 'span 1' : 'span 2';
+        window.render();
+    };
+
+    window.lockApp = () => {
+        isScreenLocked = true; isAdmin = false;
+        safeStorage.setItem('isScreenLocked', 'true'); safeStorage.setItem('isAdmin', 'false');
+        const lockOverlay = document.getElementById('lock-screen-overlay');
+        if (lockOverlay) lockOverlay.style.display = 'flex';
+        const passEl = document.getElementById('admin-pass'); if (passEl) passEl.value = '';
+        const errEl = document.getElementById('login-error-msg'); if (errEl) errEl.style.display = 'none';
+        window.applyRoleUI(); window.showPage('scan-resi');
+    };
+
+    window.enterGuestMode = () => {
+        isAdmin = false; isScreenLocked = false;
+        safeStorage.setItem('isAdmin', 'false'); safeStorage.setItem('isScreenLocked', 'false');
+        const lockOverlay = document.getElementById('lock-screen-overlay');
+        if (lockOverlay) lockOverlay.style.display = 'none';
+        const navLock = document.getElementById('nav-lock'); if (navLock) navLock.classList.remove('active');
+        window.applyRoleUI();
+    };
+
+    window.verifyAdmin = () => {
+        const passEl = document.getElementById('admin-pass');
+        const p = passEl ? passEl.value.trim() : '';
+        const isValid = (window.AndroidNative && typeof window.AndroidNative.verifyAdminNative === 'function')
+            ? window.AndroidNative.verifyAdminNative(p) : (p === 'admin123');
+        if (isValid) {
+            isAdmin = true; isScreenLocked = false;
+            safeStorage.setItem('isAdmin', 'true'); safeStorage.setItem('isScreenLocked', 'false');
+            const lockOverlay = document.getElementById('lock-screen-overlay'); if (lockOverlay) lockOverlay.style.display = 'none';
+            const navLock = document.getElementById('nav-lock'); if (navLock) navLock.classList.remove('active');
+            if (passEl) passEl.value = '';
+            window.applyRoleUI(); window.pastikanFokus();
+        } else {
+            const errEl = document.getElementById('login-error-msg'); if (errEl) errEl.style.display = 'block';
+            const box = document.getElementById('login-box');
+            if (box) { box.classList.add('shake-animation'); setTimeout(() => box.classList.remove('shake-animation'), 400); }
+            if (passEl) { passEl.value = ''; passEl.focus(); }
+        }
+    };
+
+    const saveSettingsToSupabase = async () => {
+        safeStorage.setItem('settings', JSON.stringify(storeInfo));
+        if (!supabaseClient) return;
+        try { await supabaseClient.from('settings').upsert({ id: 'main', config: storeInfo }); } catch (e) {}
+    };
+
+    window.updateStoreOptionsList = () => {
+        const allStores = [...new Set([...defaultStoreOptions, ...customStores])];
+        storeOptionsList = allStores.filter(s => !deletedStores.includes(s)).sort();
+        window.populateDeleteStoreSelect();
+    };
+
+    window.populateDeleteStoreSelect = () => {
+        const select = document.getElementById('select-delete-store');
+        if (!select) return;
+        select.innerHTML = '<option value="">Pilih toko untuk dihapus...</option>';
+        storeOptionsList.forEach(store => {
+            const opt = document.createElement('option');
+            opt.value = store; opt.innerText = store; select.appendChild(opt);
+        });
+    };
+
+    window.konfirmasiHapusToko = () => {
+        const select = document.getElementById('select-delete-store');
+        const storeToDel = select.value;
+        if (!storeToDel) return window.showAlert("Pilih toko yang ingin dihapus terlebih dahulu!");
+        document.getElementById('del-store-name-label').innerText = storeToDel;
+        document.getElementById('del-store-pass').value = '';
+        document.getElementById('modal-delete-store-overlay').style.display = 'flex';
+    };
+
+    window.eksekusiHapusToko = async () => {
+        const pass = document.getElementById('del-store-pass').value.trim();
+        const storeToDel = document.getElementById('del-store-name-label').innerText;
+        if (pass !== 'admin123') return window.showAlert("Password admin salah!");
+        if (customStores.includes(storeToDel)) customStores = customStores.filter(s => s !== storeToDel);
+        else if (defaultStoreOptions.includes(storeToDel) && !deletedStores.includes(storeToDel)) deletedStores.push(storeToDel);
+        storeInfo.customStores = customStores; storeInfo.deletedStores = deletedStores;
+        window.updateStoreOptionsList(); await saveSettingsToSupabase();
+        document.getElementById('modal-delete-store-overlay').style.display = 'none';
+        window.showAlert(`Toko "${storeToDel}" berhasil dihapus!`);
+    };
+
+    window.tambahTokoBaru = async () => {
+        const inputEl = document.getElementById('input-new-store');
+        const newStore = inputEl.value.trim().toUpperCase();
+        if (!newStore) return window.showAlert("Nama toko tidak boleh kosong!");
+        if (storeOptionsList.includes(newStore)) return window.showAlert("Toko tersebut sudah ada!");
+        customStores.push(newStore); storeInfo.customStores = customStores;
+        window.updateStoreOptionsList(); await saveSettingsToSupabase();
+        inputEl.value = ''; window.showAlert(`Toko "${newStore}" berhasil ditambahkan!`);
+    };
+
+    const renderStoreDropdown = (filter = '') => {
+        const listContainer = document.getElementById('store-autocomplete-list');
+        if (!listContainer) return;
+        listContainer.innerHTML = ''; let hasMatches = false;
+        storeOptionsList.forEach(store => {
+            if (store.toLowerCase().includes(filter.toLowerCase())) {
+                hasMatches = true;
+                const item = document.createElement('div');
+                item.innerText = store;
+                item.addEventListener('click', function(e) {
+                    e.stopPropagation(); storeSelect.value = store;
+                    safeStorage.setItem('lastSelectedStore', store);
+                    listContainer.style.display = 'none'; window.render();
+                    if (isAdmin) setTimeout(() => { if(scanInput) scanInput.focus(); }, 50);
+                });
+                listContainer.appendChild(item);
+            }
+        });
+        listContainer.style.display = hasMatches ? 'block' : 'none';
+    };
+
+    if(storeSelect) {
+        storeSelect.addEventListener('input', function() { safeStorage.setItem('lastSelectedStore', this.value); renderStoreDropdown(this.value.trim()); });
+        storeSelect.addEventListener('click', function(e) { e.stopPropagation(); renderStoreDropdown(''); });
+        storeSelect.addEventListener('change', function() { safeStorage.setItem('lastSelectedStore', this.value); window.render(); });
+    }
+
+    document.addEventListener('click', function(e) {
+        if (e.target !== storeSelect) {
+            const listContainer = document.getElementById('store-autocomplete-list');
+            if (listContainer && !listContainer.contains(e.target)) listContainer.style.display = 'none';
+        }
+    });
+
+    window.openScanner = () => startScanner((val) => { scanInput.value = val; window.tambahResi(); }, true);
+
+    const startScanner = (onFound, isContinuous = false) => {
+        currentScanCallback = onFound; isContinuousScan = isContinuous; currentFacingMode = "environment"; 
+        document.getElementById('camera-overlay').style.display = 'flex';
+        isProcessingScan = false; isFlashlightOn = false;
+        executeScannerStart();
+    };
+
+    const executeScannerStart = () => {
+        if (html5QrCode) { try { html5QrCode.clear(); } catch(e) {} }
+        html5QrCode = new Html5Qrcode("qr-reader");
+        const config = { fps: 30, qrbox: (w, h) => ({ width: w, height: Math.min(300, Math.max(150, Math.floor(h * 0.5))) }) };
+        const onScanSuccess = (decodedText) => {
+            if (isProcessingScan) return;
+            isProcessingScan = true;
+            if (currentScanCallback) currentScanCallback(decodedText);
+            if (isContinuousScan) {
+                const t = document.querySelector('#camera-overlay h3');
+                if (t) { t.innerText = "✅ " + decodedText; t.style.color = "#10b981"; }
+                setTimeout(() => { if (t) { t.innerText = "📷 Menunggu resi selanjutnya..."; t.style.color = "var(--accent-blue)"; } isProcessingScan = false; }, scanDelayMs);
+            } else { window.closeScanner(); }
+        };
+        Html5Qrcode.getCameras().then(devices => {
+            if (devices && devices.length > 0) {
+                html5QrCode.start({ facingMode: currentFacingMode }, config, onScanSuccess, () => {})
+                .catch(() => {
+                    const deviceId = currentFacingMode === 'user' ? devices[0].id : devices[devices.length - 1].id;
+                    html5QrCode.start(deviceId, config, onScanSuccess, () => {}).catch(() => {
+                        document.getElementById('camera-overlay').style.display = 'none';
+                        window.showAlert("Kamera tidak ditemukan atau izin ditolak.");
+                    });
+                });
+            }
+        }).catch(() => { document.getElementById('camera-overlay').style.display = 'none'; });
+    };
+
+    window.switchCamera = async () => {
+        if (!html5QrCode) return;
+        try { if (html5QrCode.getState() === 2) await html5QrCode.stop(); html5QrCode.clear(); } catch(e) {}
+        currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
+        setTimeout(() => executeScannerStart(), 300);
+    };
+
+    window.toggleFlashlight = async () => {
+        if (!html5QrCode) return;
+        try {
+            isFlashlightOn = !isFlashlightOn;
+            await html5QrCode.applyVideoConstraints({ advanced: [{ torch: isFlashlightOn }] });
+        } catch (e) { window.showAlert("Senter tidak didukung perangkat."); }
+    };
+
+    window.closeScanner = async () => {
+        if (html5QrCode) { try { if (html5QrCode.getState() > 1) await html5QrCode.stop(); html5QrCode.clear(); } catch(e) {} html5QrCode = null; }
+        document.getElementById('camera-overlay').style.display = 'none';
+        setTimeout(window.pastikanFokus, 150);
+    };
+
+    // --- SUPABASE SYNC ---
+    const fetchAllFromSupabase = async () => {
+        if (!supabaseClient) return;
+        let allRows = []; const pageSize = 1000;
+        for (let offset = 0; offset < 10000; offset += pageSize) {
+            const { data: rows, error: errData } = await supabaseClient.from('gudang_data').select('*').order('timestamp', { ascending: false }).range(offset, offset + pageSize - 1);
+            if (errData) throw errData;
+            if (!rows || rows.length === 0) break;
+            allRows = allRows.concat(rows);
+            if (rows.length < pageSize) break;
+        }
+        data = allRows.map(r => ({ ...r, timestamp: Number(r.timestamp) || 0 }));
+        safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
+        const { data: setRow } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
+        if (setRow && setRow.config) applyRemoteSettings(setRow.config);
+    };
+
+    const applyRemoteSettings = (s) => {
+        storeInfo = { ...storeInfo, ...s };
+        if (s.customStores) customStores = s.customStores;
+        if (s.deletedStores) deletedStores = s.deletedStores;
+        if (s.cancelledResi) { cancelledResi = s.cancelledResi; window.renderCancelResi(); }
+        safeStorage.setItem('settings', JSON.stringify(storeInfo));
+        window.updateHeaderDisplay(); window.updateStoreOptionsList();
+        if (s.theme) { window.updateThemeUI(s.theme); window.applyThemeStyle(s.theme, s.customColor, false, s.customBgBase64); }
+    };
+
+    const initSupabaseSync = async () => {
+        const authStatusEl = document.getElementById('auth-status');
+        const syncStatusEl = document.getElementById('sync-status');
+        if (!supabaseClient) return;
+        try {
+            await fetchAllFromSupabase();
+            if (authStatusEl) { authStatusEl.innerText = "SUPABASE REALTIME AKTIF"; authStatusEl.style.background = "var(--success-gradient)"; }
+            if (syncStatusEl) { syncStatusEl.innerText = "TERHUBUNG KE SUPABASE"; syncStatusEl.style.color = "#10b981"; }
+        } catch (err) {
+            if (authStatusEl) { authStatusEl.innerText = "OFFLINE"; authStatusEl.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)"; }
+            if (syncStatusEl) { syncStatusEl.innerText = "GAGAL KONEK"; syncStatusEl.style.color = "#ef4444"; }
+        }
+    };
+
+    const loadLocalCache = () => {
+        const localData = safeStorage.getItem('gudangData'); if (localData) data = JSON.parse(localData);
+        const localSettings = safeStorage.getItem('settings'); if (localSettings) {
+            storeInfo = JSON.parse(localSettings);
+            if (storeInfo.customStores) customStores = storeInfo.customStores;
+            if (storeInfo.deletedStores) deletedStores = storeInfo.deletedStores;
+            if (storeInfo.cancelledResi) cancelledResi = storeInfo.cancelledResi;
+        }
+        window.updateStoreOptionsList(); window.updateHeaderDisplay();
+        if (storeInfo.theme) { window.updateThemeUI(storeInfo.theme); window.applyThemeStyle(storeInfo.theme, storeInfo.customColor, false, storeInfo.customBgBase64); }
+        window.render(); window.renderCancelResi();
+    };
+
+    const getKurir = (r) => {
+        if (window.AndroidNative && typeof window.AndroidNative.detectCourierNative === 'function') return window.AndroidNative.detectCourierNative(r);
+        r = r.toUpperCase();
+        if (r.startsWith('CM')) return 'JNE';
+        if (r.startsWith('JP') || r.startsWith('JX') || r.startsWith('JY')) return 'J&T';
+        if (r.startsWith('SPX')) return 'ShopeeXpress';
+        if (r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'Lazada';
+        return 'Other';
+    };
+
+    window.openModal = (msg, onConfirm, text = "Lanjutkan", cls = "red-btn") => {
+        document.getElementById('modal-title').innerText = "Konfirmasi";
+        document.getElementById('modal-msg').innerText = msg;
+        const btn = document.getElementById('modal-confirm');
+        btn.innerText = text; btn.className = cls; btn.style.display = 'block';
+        document.getElementById('modal-cancel').style.display = 'block';
+        document.getElementById('modal-overlay').style.display = 'flex';
+        btn.onclick = () => { onConfirm(); window.closeModal(); };
+    };
+
+    window.showAlert = (msg) => {
+        document.getElementById('modal-title').innerText = "Informasi";
+        document.getElementById('modal-msg').innerText = msg;
+        const btn = document.getElementById('modal-confirm');
+        document.getElementById('modal-cancel').style.display = 'none';
+        btn.innerText = "Tutup"; btn.className = "primary-btn";
+        document.getElementById('modal-overlay').style.display = 'flex';
+        btn.onclick = window.closeModal;
+    };
+
+    window.closeModal = () => { document.getElementById('modal-overlay').style.display = 'none'; setTimeout(window.pastikanFokus, 100); };
+    window.showUserGuide = () => { document.getElementById('user-guide-overlay').style.display = 'flex'; window.renderUserGuide(''); };
+    window.closeUserGuide = () => { document.getElementById('user-guide-overlay').style.display = 'none'; };
+    window.filterUserGuide = () => { window.renderUserGuide(document.getElementById('search-guide').value.toLowerCase()); };
+
+    window.renderUserGuide = (filter) => {
+        const container = document.getElementById('guide-list'); let html = '';
+        userGuideData.forEach(item => {
+            if (!filter || item.title.toLowerCase().includes(filter) || item.desc.toLowerCase().includes(filter)) {
+                html += `<div style="margin-bottom:15px; border-left:3px solid #10b981; padding:10px 15px; background:rgba(255,255,255,0.02); border-radius:0 8px 8px 0;">
+                    <div style="font-size:10px; display:inline-block; background:rgba(16,185,129,0.2); color:#34d399; padding:4px 8px; border-radius:6px; margin-bottom:6px; font-weight:bold;">📍 ${item.location}</div>
+                    <div style="font-weight:800; font-size:14px; color:white;">${item.title}</div>
+                    <div style="font-size:13px; color:#cbd5e1;">${item.desc}</div>
+                </div>`;
+            }
+        });
+        container.innerHTML = html || '<div style="text-align:center; opacity:0.5; padding:20px;">Panduan tidak ditemukan.</div>';
+    };
+
+    window.showChangelog = () => { document.getElementById('changelog-overlay').style.display = 'flex'; };
+    window.closeChangelog = () => { document.getElementById('changelog-overlay').style.display = 'none'; };
+
+    // --- FITUR PERIKSA PEMBARUAN APLIKASI ---
+    const APP_VERSION = "12.7.27";
+    let latestUpdateUrl = "";
+
+    const isNewerVersion = (latest, current) => {
+        const a = String(latest || "").split('.').map(n => parseInt(n, 10) || 0);
+        const b = String(current || "").split('.').map(n => parseInt(n, 10) || 0);
+        const len = Math.max(a.length, b.length);
+        for (let i = 0; i < len; i++) {
+            const x = a[i] || 0;
+            const y = b[i] || 0;
+            if (x > y) return true;
+            if (x < y) return false;
+        }
+        return false;
+    };
+
+    window.openUpdateLink = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!latestUpdateUrl) {
+            window.showAlert("Link pembaruan tidak tersedia.");
+            return;
+        }
+        try {
+            if (window.AndroidNative && typeof window.AndroidNative.openBrowser === 'function') {
+                window.AndroidNative.openBrowser(latestUpdateUrl);
+                return;
+            }
+        } catch (err) {}
+        window.location.href = latestUpdateUrl;
+    };
+
+    window.copyUpdateLink = () => {
+        if (!latestUpdateUrl) return;
+        const ta = document.createElement('textarea');
+        ta.value = latestUpdateUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        window.showAlert("Link download APK berhasil disalin!\nSilakan paste di browser Chrome untuk mengunduh.");
+    };
+
     window.checkAppUpdate = async (manual = false) => {
         const btn = document.getElementById('btn-check-update');
         const infoBox = document.getElementById('update-info-box');
         const infoText = document.getElementById('update-info-text');
         if (btn && manual) { btn.disabled = true; btn.innerText = '⏳ Memeriksa...'; }
+
         try {
-            let cfg = null;
-            if (supabaseClient) {
-                try {
-                    const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
-                    if (!error && setRow && setRow.config) cfg = setRow.config;
-                } catch (err) {}
-            }
-            if (!cfg) {
-                const rows = await supabaseRestFetch('settings?id=eq.main&select=config');
-                if (Array.isArray(rows) && rows[0] && rows[0].config) {
-                    cfg = rows[0].config;
-                }
-            }
-            if (!cfg) {
-                if (manual) window.showAlert("Gagal memeriksa pembaruan. Pastikan koneksi internet aktif.");
+            if (!supabaseClient) {
+                if (manual) window.showAlert("Tidak terhubung ke server Supabase.");
                 return;
             }
+            const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
+            if (error || !setRow || !setRow.config) {
+                if (manual) window.showAlert("Gagal memeriksa pembaruan. Coba lagi nanti.");
+                return;
+            }
+            const cfg = setRow.config;
             const latestVer = cfg.latestVersion || APP_VERSION;
             const downloadUrl = cfg.downloadUrl || '';
             latestUpdateUrl = downloadUrl;
@@ -2191,28 +2464,6 @@
         if (cancelledResi.includes(v.toUpperCase())) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${v})! JANGAN DIKIRIM!`); return; }
         const kurir = getKurir(v); const toko = storeSelect ? storeSelect.value : '';
         if (kurir === 'Other') { triggerScanFeedback('error'); scanInput.value = ''; return; }
-
-        // Validasi kecocokan resi dengan platform toko (Shopee vs TikTok)
-        const vUpper = v.toUpperCase();
-        const tokoUpper = toko.toUpperCase();
-        const isResiShopee = vUpper.startsWith('SPX');
-        const isResiTiktok = vUpper.startsWith('JX') || (vUpper.startsWith('JP') && !vUpper.startsWith('SPX'));
-
-        if (tokoUpper.includes('SHOPEE') && isResiTiktok) {
-            triggerScanFeedback('error');
-            voice('Salah toko! Resi TikTok tidak boleh masuk toko Shopee.');
-            scanInput.value = '';
-            window.showAlert(`⚠️ SALAH TOKO!\nResi ${v} terdeteksi sebagai resi TikTok/J&T (JX/JP), tidak sesuai dengan toko "${toko}".`);
-            return;
-        }
-        if (tokoUpper.includes('TIKTOK') && isResiShopee) {
-            triggerScanFeedback('error');
-            voice('Salah toko! Resi Shopee tidak boleh masuk toko TikTok.');
-            scanInput.value = '';
-            window.showAlert(`⚠️ SALAH TOKO!\nResi ${v} terdeteksi sebagai resi Shopee (SPX), tidak sesuai dengan toko "${toko}".`);
-            return;
-        }
-
         if (data.find(i => i.resi === v)) { triggerScanFeedback('duplicate'); scanInput.value = ''; return; }
         const timestamp = Date.now();
         const jam = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
@@ -2273,47 +2524,19 @@
         const todayItems = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) >= startOfDay);
         if (!todayItems.length) return window.showAlert("Data kosong.");
         window.openModal("Hapus semua data hari ini?", async () => {
-            const idsToDelete = todayItems.map(i => i.id);
             data = data.filter(i => (typeof i.timestamp === 'number' ? i.timestamp : 0) < startOfDay);
-            safeStorage.setItem('gudangData', JSON.stringify(data));
-            window.render();
-
-            // Hapus permanen juga di Supabase agar tidak muncul kembali saat refresh
-            if (supabaseClient && idsToDelete.length > 0) {
-                try {
-                    await supabaseClient.from('gudang_data').delete().in('id', idsToDelete);
-                } catch (e) {
-                    console.warn("Gagal hapus massal di Supabase:", e);
-                }
-            }
+            safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
         });
     };
     window.konfirmasiHapusItem = (id) => window.openModal("Hapus resi ini?", async () => {
         data = data.filter(i => i.id.toString() !== id.toString());
-        safeStorage.setItem('gudangData', JSON.stringify(data));
-        window.render();
-
-        // Hapus permanen juga di Supabase agar tidak muncul kembali saat refresh
-        if (supabaseClient) {
-            try {
-                await supabaseClient.from('gudang_data').delete().eq('id', id.toString());
-            } catch (e) {
-                console.warn("Gagal hapus item di Supabase:", e);
-            }
-        }
+        safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
     });
 
     if (scanInput) scanInput.onkeydown = (e) => { if (e.key === 'Enter') window.tambahResi(); };
     if (searchInput) searchInput.oninput = window.render;
 
-    window.onload = async () => {
-        loadLocalCache(); window.applyScanDelayUI(); window.applySoundSettingsUI();
-        await loadAllCustomAudiosFromDB(); window.applyRoleUI(); await initSupabaseSync();
-        const adminPassInput = document.getElementById('admin-pass');
-        if (adminPassInput) adminPassInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.verifyAdmin(); });
-    };
-
-    // --- LOGIKA KALKULATOR HPP (TERINTEGRASI & MENDUKUNG KOMBINASI 3 PRODUK) ---
+    // --- LOGIKA KALKULATOR HPP (TERINTEGRASI & TERPISAH DARI SCANNER) ---
     (function initHppModule() {
         const hppProducts = [
             { name: "Boxer List", prices: { S: 30500, M: 30500, L: 30500, XL: 30500, "2XL": 30500, "3XL": 30500 } },
@@ -2395,6 +2618,8 @@
         if (!prodSlots[0].input) return;
 
         let toastTimer = null;
+        let lastKonversi = 0;
+
         const showHppToast = (msg) => {
             if (!toastEl) return;
             toastEl.innerText = msg; toastEl.classList.add('show');
@@ -2406,6 +2631,7 @@
         const getSelectedProductsSummary = () => {
             const selected = [];
             let totalHpp = 0;
+            const sz = sizeEl ? sizeEl.value : 'S';
             prodSlots.forEach(slot => {
                 if (!slot.input) return;
                 const val = slot.input.value.trim();
@@ -2413,78 +2639,92 @@
                 if (!val) return;
                 const p = hppProducts.find(x => x.name.toLowerCase() === val.toLowerCase());
                 if (p) {
-                    const price = p.prices[sizeEl.value] || 0;
-                    totalHpp += price;
-                    selected.push(`${p.name} (${fmtRp(price)})`);
+                    selected.push(p.name);
+                    totalHpp += Number(p.prices?.[sz] || 0);
                 }
             });
             return { selected, totalHpp };
         };
 
-        const getHppModal = () => getSelectedProductsSummary().totalHpp;
-
-        let lastKonversi = 0;
         const calcKonversi = () => {
-            const hpp = getHppModal();
-            let pembagi = parseFloat(pembagiEl.value);
+            const { totalHpp } = getSelectedProductsSummary();
+            let pembagi = parseFloat(pembagiEl?.value);
             if (isNaN(pembagi) || pembagi <= 0) pembagi = 40;
-            const labelPct = Number.isInteger(pembagi) ? pembagi : parseFloat(pembagi.toFixed(2));
-            divLabelEl.innerText = `HPP ÷ ${labelPct}%`;
-            const base = hpp / (pembagi / 100);
-            const disc = parseFloat(diskonKonvEl.value);
-            const finalPajang = base - (!isNaN(disc) ? (base * disc) / 100 : 0);
-            lastKonversi = Math.round(finalPajang);
-            hpp40El.innerText = fmtRp(base);
-            konvDispEl.innerText = fmtRp(finalPajang);
+            if (divLabelEl) divLabelEl.textContent = `HPP ÷ ${pembagi}%`;
+
+            const baseConv = totalHpp / (pembagi / 100);
+            const disc = parseFloat(diskonKonvEl?.value);
+            const finalConv = !isNaN(disc) ? baseConv - (baseConv * disc / 100) : baseConv;
+            lastKonversi = Math.round(finalConv);
+
+            if (hpp40El) hpp40El.textContent = fmtRp(baseConv);
+            if (konvDispEl) konvDispEl.textContent = fmtRp(finalConv);
         };
 
         const calcResult = () => {
-            const hpp = getHppModal();
-            const hp = parseFloat(hargaPajangEl.value);
-            const pct = parseFloat(persenEl.value);
-            const kur = parseFloat(penguranganEl.value);
-            if (isNaN(hp)) {
-                hasilDispEl.innerText = '-'; hasilDispEl.style.color = '#fff';
-                hasilFormulaEl.innerText = 'Menunggu input harga pajang...';
-                statusBadgeEl.style.display = 'none'; marginBadgeEl.style.display = 'none';
+            const { totalHpp } = getSelectedProductsSummary();
+            const pajang = parseFloat(hargaPajangEl?.value);
+            const pct = parseFloat(persenEl?.value);
+            const pengurangan = parseFloat(penguranganEl?.value);
+
+            if (isNaN(pajang)) {
+                if (hasilDispEl) hasilDispEl.textContent = '-';
+                if (hasilFormulaEl) hasilFormulaEl.textContent = 'Menunggu input harga pajang...';
+                if (statusBadgeEl) statusBadgeEl.style.display = 'none';
+                if (marginBadgeEl) marginBadgeEl.style.display = 'none';
                 return;
             }
-            const valPct = !isNaN(pct) ? (hp * pct) / 100 : 0;
-            const valKur = !isNaN(kur) ? kur : 0;
-            const res = hp - valPct - valKur - hpp;
-            const marginPct = hp > 0 ? ((res / hp) * 100).toFixed(1) : '0.0';
-            hasilDispEl.innerText = fmtRp(res);
-            hasilDispEl.style.color = res >= 0 ? '#34d399' : '#f87171';
-            hasilFormulaEl.innerText = `${fmtRp(hp)} − ${fmtRp(valPct)} (${isNaN(pct) ? 0 : pct}%) − ${fmtRp(valKur)} − ${fmtRp(hpp)}`;
-            statusBadgeEl.innerText = res >= 0 ? 'Laba / Profit' : 'Rugi / Minus';
-            statusBadgeEl.className = res >= 0 ? 'hpp-badge hpp-badge-profit' : 'hpp-badge hpp-badge-loss';
-            statusBadgeEl.style.display = 'inline-block';
-            marginBadgeEl.innerText = `Margin ${marginPct}%`;
-            marginBadgeEl.className = res >= 0 ? 'hpp-badge hpp-badge-profit' : 'hpp-badge hpp-badge-loss';
-            marginBadgeEl.style.display = 'inline-block';
+
+            const discVal = !isNaN(pct) ? (pajang * pct) / 100 : 0;
+            const redVal = !isNaN(pengurangan) ? pengurangan : 0;
+            const hasil = pajang - discVal - redVal - totalHpp;
+            const margin = pajang > 0 ? ((hasil / pajang) * 100).toFixed(1) : '0.0';
+
+            if (hasilDispEl) hasilDispEl.textContent = fmtRp(hasil);
+            if (hasilFormulaEl) {
+                hasilFormulaEl.textContent = `${fmtRp(pajang)} − ${fmtRp(discVal)} (${isNaN(pct) ? 0 : pct}%) − ${fmtRp(redVal)} − ${fmtRp(totalHpp)}`;
+            }
+            if (statusBadgeEl) {
+                statusBadgeEl.style.display = 'inline-block';
+                statusBadgeEl.textContent = hasil >= 0 ? 'Laba / Profit' : 'Rugi / Minus';
+                statusBadgeEl.className = 'hpp-badge ' + (hasil >= 0 ? 'hpp-badge-profit' : 'hpp-badge-loss');
+            }
+            if (marginBadgeEl) {
+                marginBadgeEl.style.display = 'inline-block';
+                marginBadgeEl.textContent = `Margin ${margin}%`;
+                marginBadgeEl.className = 'hpp-badge ' + (hasil >= 0 ? 'hpp-badge-profit' : 'hpp-badge-loss');
+            }
         };
 
-        const updateAll = () => { modalEl.innerText = fmtRp(getHppModal()); calcKonversi(); calcResult(); };
+        const updateAll = () => {
+            const { totalHpp } = getSelectedProductsSummary();
+            if (modalEl) modalEl.textContent = fmtRp(totalHpp);
+            calcKonversi();
+            calcResult();
+        };
 
         const closeAllDropdowns = (exceptSlot = null) => {
             prodSlots.forEach(s => {
-                if (s === exceptSlot) return;
-                if (s.dropdown) s.dropdown.style.display = 'none';
-                if (s.combobox) s.combobox.classList.remove('open');
+                if (s !== exceptSlot && s.dropdown) s.dropdown.style.display = 'none';
+                if (s !== exceptSlot && s.combobox) s.combobox.classList.remove('open');
             });
         };
 
-        const renderSlotList = (slot, filter = '') => {
+        const renderSlotList = (slot, filterText = '') => {
             if (!slot.dropdown) return;
             slot.dropdown.innerHTML = '';
-            const q = filter.trim().toLowerCase();
+            const q = (filterText || '').trim().toLowerCase();
             const filtered = hppProducts.filter(p => p.name.toLowerCase().includes(q));
             if (filtered.length === 0) {
-                const li = document.createElement('li'); li.innerText = 'Produk tidak ditemukan'; li.style.fontStyle = 'italic';
-                slot.dropdown.appendChild(li); return;
+                const li = document.createElement('li');
+                li.textContent = 'Produk tidak ditemukan';
+                li.style.opacity = '0.6';
+                slot.dropdown.appendChild(li);
+                return;
             }
             filtered.forEach(p => {
-                const li = document.createElement('li'); li.innerText = p.name;
+                const li = document.createElement('li');
+                li.textContent = p.name;
                 const selectProduct = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -2552,7 +2792,7 @@
         });
 
         const savedPembagi = safeStorage.getItem('hpp_pembagi_persen');
-        if (savedPembagi) pembagiEl.value = savedPembagi;
+        if (savedPembagi && pembagiEl) pembagiEl.value = savedPembagi;
         prodSlots[0].input.value = hppProducts[0].name;
         updateAll();
 
@@ -2560,36 +2800,52 @@
         sizePills.forEach(btn => {
             btn.addEventListener('click', () => {
                 const selectedSize = btn.getAttribute('data-size');
-                sizeEl.value = selectedSize;
+                if (sizeEl) sizeEl.value = selectedSize;
                 sizePills.forEach(b => b.classList.toggle('active', b === btn));
                 updateAll();
             });
         });
 
-        sizeEl.addEventListener('change', updateAll);
-        hargaPajangEl.addEventListener('input', calcResult);
-        persenEl.addEventListener('input', calcResult);
-        penguranganEl.addEventListener('input', calcResult);
-        diskonKonvEl.addEventListener('input', calcKonversi);
-        pembagiEl.addEventListener('input', () => {
-            const v = parseFloat(pembagiEl.value);
-            if (!isNaN(v) && v > 0) safeStorage.setItem('hpp_pembagi_persen', String(v));
-            calcKonversi();
-        });
-        pakaiBtn.addEventListener('click', () => { hargaPajangEl.value = lastKonversi; calcResult(); showHppToast('Harga pajang diterapkan'); });
-        copyBtn.addEventListener('click', () => {
-            const { selected } = getSelectedProductsSummary();
-            const labelProduk = selected.length > 1 ? `Kombinasi (${sizeEl.value}):\n- ${selected.join('\n- ')}` : `${prodSlots[0].input.value} (${sizeEl.value})`;
-            const txt = `${labelProduk}\nTotal HPP: ${modalEl.innerText}\nHarga Pajang: ${hargaPajangEl.value ? fmtRp(parseFloat(hargaPajangEl.value)) : '-'}\nHasil Akhir: ${hasilDispEl.innerText}`;
-            const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
-            document.execCommand('copy'); document.body.removeChild(ta); showHppToast('Ringkasan disalin');
-        });
-        resetBtn.addEventListener('click', () => {
-            if (prodSlots[1].input) prodSlots[1].input.value = '';
-            if (prodSlots[2].input) prodSlots[2].input.value = '';
-            diskonKonvEl.value = ''; hargaPajangEl.value = ''; persenEl.value = ''; penguranganEl.value = '';
-            updateAll(); showHppToast('Isian HPP direset');
-        });
+        if (sizeEl) sizeEl.addEventListener('change', updateAll);
+        if (hargaPajangEl) hargaPajangEl.addEventListener('input', calcResult);
+        if (persenEl) persenEl.addEventListener('input', calcResult);
+        if (penguranganEl) penguranganEl.addEventListener('input', calcResult);
+        if (diskonKonvEl) diskonKonvEl.addEventListener('input', calcKonversi);
+        if (pembagiEl) {
+            pembagiEl.addEventListener('input', () => {
+                const v = parseFloat(pembagiEl.value);
+                if (!isNaN(v) && v > 0) safeStorage.setItem('hpp_pembagi_persen', String(v));
+                calcKonversi();
+            });
+        }
+        if (pakaiBtn) {
+            pakaiBtn.addEventListener('click', () => {
+                if (hargaPajangEl) hargaPajangEl.value = lastKonversi;
+                calcResult();
+                showHppToast('Harga pajang diterapkan');
+            });
+        }
+        if (copyBtn) {
+            copyBtn.addEventListener('click', () => {
+                const { selected } = getSelectedProductsSummary();
+                const sz = sizeEl ? sizeEl.value : 'S';
+                const labelProduk = selected.length > 1 ? `Kombinasi (${sz}):\n- ${selected.join('\n- ')}` : `${prodSlots[0].input.value} (${sz})`;
+                const txt = `${labelProduk}\nTotal HPP: ${modalEl?.innerText || 'Rp 0'}\nHarga Pajang: ${hargaPajangEl?.value ? fmtRp(parseFloat(hargaPajangEl.value)) : '-'}\nHasil Akhir: ${hasilDispEl?.innerText || '-'}`;
+                const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+                document.execCommand('copy'); document.body.removeChild(ta); showHppToast('Ringkasan disalin');
+            });
+        }
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                if (prodSlots[1].input) prodSlots[1].input.value = '';
+                if (prodSlots[2].input) prodSlots[2].input.value = '';
+                if (diskonKonvEl) diskonKonvEl.value = '';
+                if (hargaPajangEl) hargaPajangEl.value = '';
+                if (persenEl) persenEl.value = '';
+                if (penguranganEl) penguranganEl.value = '';
+                updateAll(); showHppToast('Isian HPP direset');
+            });
+        }
 
         const addOverlay = document.getElementById('hpp-add-product-overlay');
         const addForm = document.getElementById('hpp-add-product-form');
@@ -2625,6 +2881,17 @@
             });
         }
     })();
+
+    window.onload = async () => {
+        loadLocalCache();
+        window.applyScanDelayUI();
+        window.applySoundSettingsUI();
+        await loadAllCustomAudiosFromDB();
+        window.applyRoleUI();
+        await initSupabaseSync();
+        const adminPassInput = document.getElementById('admin-pass');
+        if (adminPassInput) adminPassInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.verifyAdmin(); });
+    };
 </script>
 </body>
 </html>
