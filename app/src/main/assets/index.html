@@ -1946,9 +1946,34 @@
     };
 
     const saveSettingsToSupabase = async () => {
-        safeStorage.setItem('settings', JSON.stringify(storeInfo));
+        // Simpan pengaturan global (tanpa tema lokal perangkat)
+        const globalConfig = { ...storeInfo };
+        delete globalConfig.theme;
+        delete globalConfig.customColor;
+        delete globalConfig.customBgBase64;
+        safeStorage.setItem('settings', JSON.stringify(globalConfig));
         if (!supabaseClient) return;
-        try { await supabaseClient.from('settings').upsert({ id: 'main', config: storeInfo }); } catch (e) {}
+        try { await supabaseClient.from('settings').upsert({ id: 'main', config: globalConfig }); } catch (e) {}
+    };
+
+    const saveLocalTheme = (theme, customColor = null, customBgBase64 = null) => {
+        safeStorage.setItem('localDeviceTheme', JSON.stringify({ theme, customColor, customBgBase64 }));
+    };
+
+    const applySavedLocalTheme = () => {
+        try {
+            const raw = safeStorage.getItem('localDeviceTheme');
+            if (raw) {
+                const lt = JSON.parse(raw);
+                if (lt && lt.theme) {
+                    window.updateThemeUI(lt.theme);
+                    window.applyThemeStyle(lt.theme, lt.customColor || null, lt.theme === 'custom', lt.customBgBase64 || null);
+                    return;
+                }
+            }
+        } catch (e) {}
+        window.updateThemeUI('default');
+        window.applyThemeStyle('default');
     };
 
     window.updateStoreOptionsList = () => {
@@ -2150,13 +2175,16 @@
     };
 
     const applyRemoteSettings = (s) => {
-        storeInfo = { ...storeInfo, ...s };
+        const remoteClean = { ...s };
+        delete remoteClean.theme;
+        delete remoteClean.customColor;
+        delete remoteClean.customBgBase64;
+        storeInfo = { ...storeInfo, ...remoteClean };
         if (s.customStores) customStores = s.customStores;
         if (s.deletedStores) deletedStores = s.deletedStores;
         if (s.cancelledResi) { cancelledResi = s.cancelledResi; window.renderCancelResi(); }
         safeStorage.setItem('settings', JSON.stringify(storeInfo));
         window.updateHeaderDisplay(); window.updateStoreOptionsList();
-        if (s.theme) { window.updateThemeUI(s.theme); window.applyThemeStyle(s.theme, s.customColor, false, s.customBgBase64); }
     };
 
     const initSupabaseSync = async () => {
@@ -2182,7 +2210,7 @@
             if (storeInfo.cancelledResi) cancelledResi = storeInfo.cancelledResi;
         }
         window.updateStoreOptionsList(); window.updateHeaderDisplay();
-        if (storeInfo.theme) { window.updateThemeUI(storeInfo.theme); window.applyThemeStyle(storeInfo.theme, storeInfo.customColor, false, storeInfo.customBgBase64); }
+        applySavedLocalTheme();
         window.render(); window.renderCancelResi();
     };
 
@@ -2439,21 +2467,28 @@
 
     window.updateThemeUI = (theme) => {
         document.querySelectorAll('.theme-btn').forEach(btn => {
-            btn.style.boxShadow = btn.getAttribute('data-theme-btn') === theme ? '0 0 0 3px rgba(255,255,255,0.8)' : 'none';
+            const isMatch = btn.getAttribute('data-theme-btn') === theme;
+            btn.style.outline = isMatch ? '2px solid #fff' : 'none';
+            btn.style.opacity = isMatch ? '1' : '0.8';
         });
     };
 
-    window.gantiTema = async (themeName) => {
-        if (isAdmin) { storeInfo.theme = themeName; storeInfo.customColor = null; storeInfo.customBgBase64 = null; }
-        window.applyThemeStyle(themeName); window.updateThemeUI(themeName);
-        if (isAdmin) await saveSettingsToSupabase();
-        window.showAlert(`Tema diubah menjadi: ${themeName}`);
+    window.gantiTema = (themeName) => {
+        saveLocalTheme(themeName, null, null);
+        window.applyThemeStyle(themeName);
+        window.updateThemeUI(themeName);
+        window.showAlert(`Tema perangkat ini diubah menjadi: ${themeName}`);
     };
 
     window.terapkanTemaKustom = async () => {
         const color = document.getElementById('custom-color-picker').value;
         const fileInput = document.getElementById('custom-bg-upload');
-        let base64 = isAdmin ? (storeInfo.customBgBase64 || null) : null;
+        let prevBg = null;
+        try {
+            const old = JSON.parse(safeStorage.getItem('localDeviceTheme') || '{}');
+            prevBg = old.customBgBase64 || null;
+        } catch (e) {}
+        let base64 = prevBg;
         if (fileInput.files && fileInput.files[0]) {
             base64 = await new Promise((resolve) => {
                 const reader = new FileReader();
@@ -2461,10 +2496,10 @@
                 reader.readAsDataURL(fileInput.files[0]);
             });
         }
-        if (isAdmin) { storeInfo.theme = 'custom'; storeInfo.customColor = color; storeInfo.customBgBase64 = base64; }
-        window.applyThemeStyle('custom', color, true, base64); window.updateThemeUI('custom');
-        if (isAdmin) await saveSettingsToSupabase();
-        window.showAlert("Tema kustom diterapkan!");
+        saveLocalTheme('custom', color, base64);
+        window.applyThemeStyle('custom', color, true, base64);
+        window.updateThemeUI('custom');
+        window.showAlert("Tema kustom diterapkan khusus di perangkat ini!");
     };
     window.resetTema = () => window.gantiTema('default');
 
