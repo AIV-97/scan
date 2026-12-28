@@ -33,12 +33,23 @@ Java_com_gudang_scannerlite_MainActivity_nativeDetectCourier(
     std::string r = toUpper(std::string(raw));
     env->ReleaseStringUTFChars(resiJStr, raw);
 
+    // LEX ID khusus Lazada
+    if (r.rfind("LXAD", 0) == 0) return env->NewStringUTF("LEX ID");
+    // J&T Cargo (awalan 200 / JC)
+    if (r.rfind("JC", 0) == 0 || r.rfind("200", 0) == 0) {
+        return env->NewStringUTF("J&T Cargo");
+    }
+    // JTR JNE (JNE Trucking) & JNE Reguler
+    if (r.rfind("JTR", 0) == 0) return env->NewStringUTF("JTR JNE");
     if (r.rfind("CM", 0) == 0) return env->NewStringUTF("JNE");
+    // J&T Express
     if (r.rfind("JP", 0) == 0 || r.rfind("JX", 0) == 0 || r.rfind("JY", 0) == 0) {
         return env->NewStringUTF("J&T");
     }
+    // Shopee Xpress
     if (r.rfind("SPX", 0) == 0) return env->NewStringUTF("ShopeeXpress");
-    if (r.rfind("JZ", 0) == 0 || r.rfind("JNAP", 0) == 0 || r.rfind("LXAD", 0) == 0 ||
+    // Lazada lainnya
+    if (r.rfind("JZ", 0) == 0 || r.rfind("JNAP", 0) == 0 ||
         r.rfind("LX", 0) == 0 || r.rfind("LZ", 0) == 0 ||
         r.rfind("LJ", 0) == 0 || r.rfind("LEX", 0) == 0) {
         return env->NewStringUTF("Lazada");
