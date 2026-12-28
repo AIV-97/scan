@@ -1459,7 +1459,6 @@
     // --- KONFIGURASI GLOBAL & SUPABASE ---
     const APP_VERSION = "12.7";
     const SUPABASE_URL = "https://nbrjiefyiodfansdeckz.supabase.co";
-    // PENTING: Ganti dengan Publishable Key (anon) LENGKAP dari Supabase Dashboard -> Settings -> API Keys
     const SUPABASE_KEY = "sb_publishable_FUW2oVBLXpCMMWIUQXhZ8A_oYbgaLs2";
 
     const isSupabaseKeyConfigured = () => {
@@ -1640,49 +1639,65 @@
             const flashBtn = document.getElementById('btn-flashlight');
             if (flashBtn) flashBtn.innerText = '🔦 Senter';
 
-            // Cari daftar kamera yang tersedia terlebih dahulu
-            let cameraConfig = { facingMode: currentFacingMode };
-            try {
-                const devices = await Html5Qrcode.getCameras();
-                if (devices && devices.length > 0) {
-                    const preferred = devices.find(d => {
-                        const lbl = (d.label || '').toLowerCase();
-                        return currentFacingMode === 'environment'
-                            ? (lbl.includes('back') || lbl.includes('rear') || lbl.includes('belakang'))
-                            : (lbl.includes('front') || lbl.includes('depan'));
-                    });
-                    cameraConfig = (preferred || devices[0]).id;
-                } else {
-                    overlay.style.display = 'none';
-                    window.showAlert("Kamera tidak ditemukan pada perangkat ini. Anda tetap dapat mengetik atau menggunakan barcode scanner eksternal.");
-                    return;
-                }
-            } catch (camListErr) {
-                // Tetap lanjut mencoba dengan facingMode jika getCameras gagal
-            }
+            // Langsung gunakan facingMode (lebih stabil untuk kamera HP di WebView Android)
+            // Fallback ke daftar kamera hanya jika facingMode gagal
+            const qrConfig = {
+                fps: 12,
+                qrbox: { width: 250, height: 150 },
+                aspectRatio: 1.0
+            };
 
-            await html5QrCode.start(
-                cameraConfig,
-                { fps: 12, qrbox: { width: 250, height: 150 } },
-                (decodedText) => {
-                    if (isScanCooldown || !decodedText) return;
-                    isScanCooldown = true;
-                    if (scanInput) {
-                        scanInput.value = decodedText.trim();
-                        window.tambahResi();
+            const onScanSuccess = (decodedText) => {
+                if (isScanCooldown || !decodedText) return;
+                isScanCooldown = true;
+                if (scanInput) {
+                    scanInput.value = decodedText.trim();
+                    window.tambahResi();
+                }
+                setTimeout(() => { isScanCooldown = false; }, scanDelayMs);
+            };
+
+            try {
+                await html5QrCode.start(
+                    { facingMode: { exact: currentFacingMode } },
+                    qrConfig,
+                    onScanSuccess,
+                    () => {}
+                );
+            } catch (exactErr) {
+                try {
+                    // Coba tanpa 'exact' (misal di HP yang hanya punya 1 kamera / emulator)
+                    await html5QrCode.start(
+                        { facingMode: currentFacingMode },
+                        qrConfig,
+                        onScanSuccess,
+                        () => {}
+                    );
+                } catch (facingErr) {
+                    // Fallback terakhir: ambil ID kamera pertama yang terdeteksi
+                    const devices = await Html5Qrcode.getCameras();
+                    if (devices && devices.length > 0) {
+                        await html5QrCode.start(
+                            devices[0].id,
+                            qrConfig,
+                            onScanSuccess,
+                            () => {}
+                        );
+                    } else {
+                        throw facingErr;
                     }
-                    setTimeout(() => { isScanCooldown = false; }, scanDelayMs);
-                },
-                () => {}
-            );
+                }
+            }
         } catch (err) {
             console.warn("Gagal membuka kamera:", err);
             overlay.style.display = 'none';
             const errMsg = String(err || '');
             if (errMsg.includes('NotFoundError') || errMsg.includes('Requested device not found')) {
                 window.showAlert("Kamera tidak ditemukan pada perangkat ini. Silakan gunakan input manual atau scanner barcode USB/Bluetooth.");
+            } else if (errMsg.includes('NotAllowedError') || errMsg.includes('Permission')) {
+                window.showAlert("Izin kamera ditolak. Buka Pengaturan HP → Aplikasi → Scanner Gudang → Izin → Kamera → Izinkan.");
             } else {
-                window.showAlert("Gagal mengakses kamera (" + errMsg + "). Pastikan izin kamera aktif dan AndroidManifest.xml memiliki permission CAMERA.");
+                window.showAlert("Gagal mengakses kamera (" + errMsg + "). Tutup aplikasi lain yang mungkin sedang memakai kamera, lalu coba lagi.");
             }
         }
     };
