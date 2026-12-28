@@ -25,6 +25,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
@@ -71,105 +74,112 @@ class MainActivity : AppCompatActivity() {
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (filePathCallback == null) return@registerForActivityResult
-        val results: Array<Uri>? = WebChromeClient.FileChooserParams.parseResult(
-            result.resultCode,
-            result.data
-        )
-        filePathCallback?.onReceiveValue(results)
-        filePathCallback = null
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        // Pastikan tombol volume HP mengontrol volume Media/Suara Aplikasi
-        volumeControlStream = AudioManager.STREAM_MUSIC
-
-        // Inisialisasi ToneGenerator pada STREAM_MUSIC mengikuti volume HP/Bluetooth
-        toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
-
-        // Inisialisasi Text-To-Speech Bahasa Indonesia
-        tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale("id", "ID")
-                tts?.setSpeechRate(1.05f)
-                tts?.setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                )
-            }
-        }
-
-        webView = WebView(this)
-        setContentView(webView)
-
-        @Suppress("DEPRECATION")
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            mediaPlaybackRequiresUserGesture = false
-        }
-
-        // Hubungkan jembatan Kotlin + C++ (.so) ke JavaScript sebagai window.AndroidNative
-        webView.addJavascriptInterface(AndroidAudioBridge(this), "AndroidNative")
-        webView.webViewClient = WebViewClient()
-
-        // Minta izin kamera sejak awal saat aplikasi dibuka di HP agar WebView langsung siap
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestCameraPermission.launch(Manifest.permission.CAMERA)
-        }
-
-        // Menangani izin kamera & pemilih file (Galeri / CSV) dari index.html
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onPermissionRequest(request: PermissionRequest) {
-                runOnUiThread {
-                    val isCameraGranted = ContextCompat.checkSelfPermission(
-                        this@MainActivity,
-                        Manifest.permission.CAMERA
-                    ) == PackageManager.PERMISSION_GRANTED
-
-                    if (isCameraGranted) {
-                        // Berikan izin video capture secara eksplisit untuk kamera HP di WebView
-                        request.grant(request.resources)
-                    } else {
-                        pendingPermissionRequest = request
-                        requestCameraPermission.launch(Manifest.permission.CAMERA)
+        // --- Jembatan In-App Update: Unduh langsung (cepat + progres %) & Install otomatis ---
+        @JavascriptInterface
+        fun downloadAndInstallApk(url: String) {
+            runOnUiThread {
+                try {
+                    // Cek izin "Install dari sumber tidak dikenal" (Android 8+)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Izinkan pemasangan aplikasi, lalu tekan Unduh kembali.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        val permIntent = Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName")
+                        )
+                        startActivity(permIntent)
+                        return@runOnUiThread
                     }
-                }
-            }
 
-            override fun onPermissionRequestCanceled(request: PermissionRequest) {
-                super.onPermissionRequestCanceled(request)
-                if (pendingPermissionRequest == request) {
-                    pendingPermissionRequest = null
-                }
-            }
+                    Toast.makeText(this@MainActivity, "Memulai unduhan update...", Toast.LENGTH_SHORT).show()
 
-            override fun onShowFileChooser(
-                webView: WebView?,
-                filePathCallback: ValueCallback<Array<Uri>>?,
-                fileChooserParams: FileChooserParams?
-            ): Boolean {
-                this@MainActivity.filePathCallback?.onReceiveValue(null)
-                this@MainActivity.filePathCallback = filePathCallback
+                    Thread {
+                        var connection: HttpURLConnection? = null
+                        try {
+                            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                            val targetFile = File(dir, updateFileName)
+                            if (targetFile.exists()) targetFile.delete()
 
-                return try {
-                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                    }
-                    fileChooserLauncher.launch(intent)
-                    true
+                            var currentUrl = url
+                            var redirects = 0
+                            while (redirects < 10) {
+                                val u = URL(currentUrl)
+                                connection = (u.openConnection() as HttpURLConnection).apply {
+                                    connectTimeout = 15000
+                                    readTimeout = 30000
+                                    instanceFollowRedirects = true
+                                    setRequestProperty("User-Agent", "ScannerGudangLite-Android")
+                                }
+                                connection.connect()
+                                val code = connection.responseCode
+                                if (code in 300..399) {
+                                    val loc = connection.getHeaderField("Location") ?: break
+                                    connection.disconnect()
+                                    currentUrl = loc
+                                    redirects++
+                                } else {
+                                    break
+                                }
+                            }
+
+                            val totalSize = connection?.contentLength ?: -1
+                            val input = connection?.inputStream ?: throw Exception("Gagal terhubung ke server.")
+                            val output = FileOutputStream(targetFile)
+
+                            val buffer = ByteArray(8192)
+                            var downloaded = 0L
+                            var lastPercent = -1
+                            var count: Int
+
+                            while (input.read(buffer).also { count = it } != -1) {
+                                downloaded += count
+                                output.write(buffer, 0, count)
+                                if (totalSize > 0) {
+                                    val percent = ((downloaded * 100) / totalSize).toInt()
+                                    if (percent != lastPercent && (percent % 5 == 0 || percent == 100)) {
+                                        lastPercent = percent
+                                        runOnUiThread {
+                                            webView.evaluateJavascript(
+                                                "if(window.onUpdateProgress) window.onUpdateProgress($percent);",
+                                                null
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            output.flush()
+                            output.close()
+                            input.close()
+
+                            runOnUiThread {
+                                webView.evaluateJavascript(
+                                    "if(window.onUpdateProgress) window.onUpdateProgress(100);",
+                                    null
+                                )
+                                installDownloadedApk(targetFile)
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Gagal mengunduh: ${e.message}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                webView.evaluateJavascript(
+                                    "if(window.onUpdateError) window.onUpdateError();",
+                                    null
+                                )
+                            }
+                        } finally {
+                            connection?.disconnect()
+                        }
+                    }.start()
                 } catch (e: Exception) {
-                    this@MainActivity.filePathCallback = null
-                    false
+                    Toast.makeText(this@MainActivity, "Gagal memulai unduhan: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
