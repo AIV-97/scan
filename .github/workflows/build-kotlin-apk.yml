@@ -100,7 +100,7 @@ jobs:
       - name: 8. Buat GitHub Release & Upload APK Otomatis
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
+          tag_name: "v${{ env.AUTO_VER }}"
           name: "Scanner Gudang Lite v${{ env.AUTO_VER }}"
           body: "Pembaruan otomatis dari build GitHub Actions (#${{ github.run_number }})"
           files: app/build/outputs/apk/release/Scanner-Gudang-Lite-Release.apk
@@ -108,45 +108,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: 9. Update Versi Otomatis ke Supabase
-        env:
-          SUPABASE_URL: "https://nbrjiefyiodfansdeckz.supabase.co"
-          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          if [ -z "$SUPABASE_KEY" ]; then
-            echo "SUPABASE_SERVICE_ROLE_KEY belum diset di GitHub Secrets. Melewati update Supabase."
-            exit 0
-          fi
-
-          # Ambil config lama ke file agar tidak terkena batas panjang argumen (customBgBase64)
-          curl -s "$SUPABASE_URL/rest/v1/settings?id=eq.main&select=config" \
-            -H "apikey: $SUPABASE_KEY" > /tmp/supa_get.json
-
-          if ! jq -e 'type == "array"' /tmp/supa_get.json > /dev/null 2>&1; then
-            echo "Gagal mengambil config dari Supabase:"
-            cat /tmp/supa_get.json
-            exit 1
-          fi
-
-          jq \
-            --arg ver "$AUTO_VER" \
-            --arg url "https://github.com/AIV-97/scan/releases/latest/download/Scanner-Gudang-Lite-Release.apk" \
-            --arg notes "Pembaruan otomatis build #${{ github.run_number }}" \
-            '{config: ((.[0].config // {}) + {latestVersion: $ver, downloadUrl: $url, updateNotes: $notes})}' \
-            /tmp/supa_get.json > /tmp/supa_payload.json
-
-          HTTP_CODE=$(curl -s -o /tmp/supa_patch.txt -w "%{http_code}" -X PATCH "$SUPABASE_URL/rest/v1/settings?id=eq.main" \
-            -H "apikey: $SUPABASE_KEY" \
-            -H "Content-Type: application/json" \
-            -H "Prefer: return=minimal" \
-            --data-binary @/tmp/supa_payload.json)
-
-          echo "HTTP Status PATCH: $HTTP_CODE"
-          cat /tmp/supa_patch.txt
-
-          if [ "$HTTP_CODE" -ge 400 ]; then
-            echo "Gagal update Supabase!"
-            exit 1
-          fi
-
-          echo "Supabase berhasil diperbarui ke versi $AUTO_VER"
+      - name: 9. Update Versi Otomatis
