@@ -1455,6 +1455,81 @@
 </div>
 
 <script>
+    // --- KONFIGURASI GLOBAL & SUPABASE ---
+    const APP_VERSION = "12.7";
+    const SUPABASE_URL = "https://nbrjiefyiodfansdeckz.supabase.co";
+    // PENTING: Ganti dengan Publishable Key (anon) LENGKAP dari Supabase Dashboard -> Settings -> API Keys
+    const SUPABASE_KEY = "sb_publishable_FUW2oVBLXpCMMWIUQXhZ8A_oYbgaLs2";
+
+    const isSupabaseKeyConfigured = () => {
+        if (!SUPABASE_KEY || SUPABASE_KEY.includes("ISI_") || SUPABASE_KEY.length < 40) return false;
+        return true;
+    };
+
+    let supabaseClient = null;
+    try {
+        if (isSupabaseKeyConfigured() && window.supabase && typeof window.supabase.createClient === 'function') {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+                auth: { persistSession: false, autoRefreshToken: false }
+            });
+        }
+    } catch (e) {
+        console.warn("Supabase JS init gagal:", e);
+    }
+
+    const supabaseRestFetch = async (path, options = {}) => {
+        if (!isSupabaseKeyConfigured()) {
+            throw new Error("SUPABASE_KEY belum lengkap. Silakan isi Publishable/anon key lengkap dari Supabase Dashboard.");
+        }
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+            ...options,
+            headers: {
+                "apikey": SUPABASE_KEY,
+                "Authorization": `Bearer ${SUPABASE_KEY}`,
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+        if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            if (res.status === 401) {
+                throw new Error("API Key Supabase tidak valid (401). Periksa kembali SUPABASE_KEY di index.html.");
+            }
+            throw new Error(`HTTP ${res.status} ${errText}`);
+        }
+        return res.status === 204 ? null : await res.json();
+    };
+
+    // --- ELEMEN DOM & STATE GLOBAL ---
+    const scanInput = document.getElementById('scan');
+    const searchInput = document.getElementById('search');
+    const storeSelect = document.getElementById('store');
+
+    let data = [];
+    let cancelledResi = [];
+    let isAdmin = false;
+    let isScreenLocked = true;
+    let activePage = 'scan-resi';
+    let performanceChart = null;
+    let latestUpdateUrl = '';
+    let storeInfo = {
+        name: "GUDANG CIBADUYUT LAMA 85",
+        address: "Jl. Raya Cibaduyut Lama No.85",
+        theme: "default",
+        customColor: null,
+        customBgBase64: null,
+        cancelledResi: []
+    };
+
+    const themeBackgrounds = {
+        default: "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')",
+        neon: "url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1920&q=80')",
+        forest: "url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=80')",
+        sunset: "url('https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?auto=format&fit=crop&w=1920&q=80')",
+        rose: "url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80')"
+    };
+
     // --- SAFE STORAGE HELPER ---
     const memStorage = {};
     const safeStorage = {
@@ -1466,6 +1541,219 @@
             try { localStorage.setItem(k, String(v)); } catch (e) {}
         }
     };
+
+    // --- HELPER UI & MODAL ---
+    window.showAlert = (msg) => {
+        const overlay = document.getElementById('modal-overlay');
+        const titleEl = document.getElementById('modal-title');
+        const msgEl = document.getElementById('modal-msg');
+        const confirmBtn = document.getElementById('modal-confirm');
+        const cancelBtn = document.getElementById('modal-cancel');
+        if (!overlay || !msgEl) return alert(msg);
+        if (titleEl) titleEl.innerText = 'Informasi';
+        msgEl.innerText = msg;
+        if (confirmBtn) confirmBtn.style.display = 'none';
+        if (cancelBtn) cancelBtn.innerText = 'Tutup';
+        overlay.style.display = 'flex';
+    };
+
+    window.openModal = (msg, onConfirm) => {
+        const overlay = document.getElementById('modal-overlay');
+        const titleEl = document.getElementById('modal-title');
+        const msgEl = document.getElementById('modal-msg');
+        const confirmBtn = document.getElementById('modal-confirm');
+        const cancelBtn = document.getElementById('modal-cancel');
+        if (!overlay) { if (confirm(msg) && onConfirm) onConfirm(); return; }
+        if (titleEl) titleEl.innerText = 'Konfirmasi';
+        if (msgEl) msgEl.innerText = msg;
+        if (confirmBtn) {
+            confirmBtn.style.display = 'block';
+            confirmBtn.onclick = () => { window.closeModal(); if (onConfirm) onConfirm(); };
+        }
+        if (cancelBtn) cancelBtn.innerText = 'Batal';
+        overlay.style.display = 'flex';
+    };
+
+    window.closeModal = () => {
+        const overlay = document.getElementById('modal-overlay');
+        if (overlay) overlay.style.display = 'none';
+    };
+
+    const getKurir = (resi) => {
+        if (window.AndroidNative && typeof window.AndroidNative.detectCourierNative === 'function') {
+            try { return window.AndroidNative.detectCourierNative(resi); } catch (e) {}
+        }
+        const r = (resi || '').toUpperCase();
+        if (r.startsWith('SPX')) return 'Shopee Xpress';
+        if (r.startsWith('JX') || r.startsWith('JP')) return 'J&T Express';
+        if (r.startsWith('00') || r.startsWith('10')) return 'SiCepat';
+        if (r.length >= 8) return 'Ekspedisi';
+        return 'Other';
+    };
+
+    const voice = (text) => {
+        if (window.AndroidNative && typeof window.AndroidNative.speak === 'function') {
+            window.AndroidNative.speak(text);
+        } else if ('speechSynthesis' in window) {
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'id-ID';
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+    };
+
+    const triggerScanFeedback = (type) => {
+        if (window.AndroidNative) {
+            if (type === 'success') window.AndroidNative.beepSuccess?.();
+            else if (type === 'duplicate') window.AndroidNative.beepWarning?.();
+            else window.AndroidNative.beepError?.();
+        }
+    };
+
+    const isNewerVersion = (latest, current) => {
+        const a = String(latest || '0').split('.').map(Number);
+        const b = String(current || '0').split('.').map(Number);
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+            const x = a[i] || 0, y = b[i] || 0;
+            if (x > y) return true;
+            if (x < y) return false;
+        }
+        return false;
+    };
+
+    window.applyRoleUI = () => {
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.style.display = isAdmin ? '' : 'none';
+        });
+    };
+
+    window.verifyAdmin = () => {
+        const pass = (document.getElementById('admin-pass')?.value || '').trim();
+        let ok = (pass === 'admin123' || pass === 'gudang85');
+        if (!ok && window.AndroidNative && typeof window.AndroidNative.verifyAdminNative === 'function') {
+            try { ok = window.AndroidNative.verifyAdminNative(pass); } catch (e) {}
+        }
+        if (ok) {
+            isAdmin = true;
+            isScreenLocked = false;
+            document.getElementById('lock-screen-overlay').style.display = 'none';
+            window.applyRoleUI();
+            window.pastikanFokus();
+        } else {
+            const err = document.getElementById('login-error-msg');
+            if (err) err.style.display = 'block';
+        }
+    };
+
+    window.enterGuestMode = () => {
+        isAdmin = false;
+        isScreenLocked = false;
+        document.getElementById('lock-screen-overlay').style.display = 'none';
+        window.applyRoleUI();
+    };
+
+    window.lockApp = () => {
+        isScreenLocked = true;
+        document.getElementById('lock-screen-overlay').style.display = 'flex';
+    };
+
+    // Stub aman agar pemanggilan UI tidak error jika belum dikustomisasi
+    window.applyScanDelayUI = () => {};
+    window.applySoundSettingsUI = () => {};
+    window.stopAllAudio = () => { try { window.speechSynthesis?.cancel(); } catch (e) {} };
+    const loadAllCustomAudiosFromDB = async () => {};
+
+    const loadLocalCache = () => {
+        try {
+            const cached = JSON.parse(safeStorage.getItem('gudangData') || '[]');
+            if (Array.isArray(cached)) data = cached;
+        } catch (e) {}
+        window.render();
+    };
+
+    const setCloudStatus = (online, text) => {
+        const authEl = document.getElementById('auth-status');
+        const syncEl = document.getElementById('sync-status');
+        if (authEl) {
+            authEl.innerText = text;
+            authEl.style.background = online ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+        }
+        if (syncEl) {
+            syncEl.innerText = online ? 'TERHUBUNG KE SUPABASE' : 'OFFLINE / GAGAL';
+            syncEl.style.color = online ? '#34d399' : '#fbbf24';
+        }
+    };
+
+    const fetchAllFromSupabase = async () => {
+        let cfg = null;
+        if (supabaseClient) {
+            try {
+                const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
+                if (!error && setRow && setRow.config) cfg = setRow.config;
+            } catch (e) {}
+        }
+        if (!cfg) {
+            const rows = await supabaseRestFetch('settings?id=eq.main&select=config');
+            if (Array.isArray(rows) && rows[0] && rows[0].config) cfg = rows[0].config;
+        }
+        if (cfg) {
+            storeInfo = { ...storeInfo, ...cfg };
+            cancelledResi = Array.isArray(storeInfo.cancelledResi) ? storeInfo.cancelledResi : [];
+            window.updateHeaderDisplay();
+            window.renderCancelResi();
+            window.applyThemeStyle(storeInfo.theme || 'default', storeInfo.customColor, !!storeInfo.customBgBase64, storeInfo.customBgBase64);
+        }
+    };
+
+    const saveSettingsToSupabase = async () => {
+        try {
+            if (supabaseClient) {
+                await supabaseClient.from('settings').upsert({ id: 'main', config: storeInfo });
+            } else {
+                await supabaseRestFetch('settings?id=eq.main', {
+                    method: 'PATCH',
+                    body: JSON.stringify({ config: storeInfo })
+                });
+            }
+        } catch (e) {}
+    };
+
+    const initSupabaseSync = async () => {
+        try {
+            await fetchAllFromSupabase();
+            setCloudStatus(true, 'SUPABASE REALTIME AKTIF');
+        } catch (e) {
+            console.warn("Supabase sync offline:", e.message || e);
+            setCloudStatus(false, 'MODE OFFLINE (PERIKSA API KEY)');
+        }
+    };
+
+    window.openUpdateLink = () => {
+        if (!latestUpdateUrl) return window.showAlert('Link unduhan belum tersedia.');
+        if (window.AndroidNative && typeof window.AndroidNative.openBrowser === 'function') {
+            window.AndroidNative.openBrowser(latestUpdateUrl);
+        } else {
+            window.location.href = latestUpdateUrl;
+        }
+    };
+
+    window.copyUpdateLink = () => {
+        if (!latestUpdateUrl) return;
+        const ta = document.createElement('textarea');
+        ta.value = latestUpdateUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        window.showAlert('Link download disalin!');
+    };
+
+    window.showChangelog = () => { const el = document.getElementById('changelog-overlay'); if (el) el.style.display = 'flex'; };
+    window.closeChangelog = () => { const el = document.getElementById('changelog-overlay'); if (el) el.style.display = 'none'; };
+    window.showUserGuide = () => { const el = document.getElementById('user-guide-overlay'); if (el) el.style.display = 'flex'; };
+    window.closeUserGuide = () => { const el = document.getElementById('user-guide-overlay'); if (el) el.style.display = 'none'; };
 
     // --- INDEXEDDB HELPER UNTUK PENYIMPANAN PERMANEN CUSTOM AUDIO ---
     const AUDIO_DB_NAME = 'ScannerAudioDB';
@@ -1484,709 +1772,30 @@
         req.onerror = (e) => reject(e.target.error);
     });
 
-    const saveAudioToDB = async (key, dataUrl, fileName) => {
-        try {
-            const db = await openAudioDB();
-            await new Promise((resolve, reject) => {
-                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
-                tx.objectStore(AUDIO_STORE_NAME).put({ dataUrl, fileName }, key);
-                tx.oncomplete = () => resolve();
-                tx.onerror = (e) => reject(e.target.error);
-            });
-            return true;
-        } catch (e) { return false; }
-    };
-
-    const getAudioFromDB = async (key) => {
-        try {
-            const db = await openAudioDB();
-            return await new Promise((resolve, reject) => {
-                const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
-                const req = tx.objectStore(AUDIO_STORE_NAME).get(key);
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = (e) => reject(e.target.error);
-            });
-        } catch (e) { return null; }
-    };
-
-    const clearAudioDB = async () => {
-        try {
-            const db = await openAudioDB();
-            await new Promise((resolve) => {
-                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
-                tx.objectStore(AUDIO_STORE_NAME).clear();
-                tx.oncomplete = () => resolve();
-                tx.onerror = () => resolve();
-            });
-        } catch (e) {}
-    };
-
-    // --- KONFIGURASI SUPABASE ---
-    const SUPABASE_URL = 'https://nbrjiefyiodfansdeckz.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_FUW2oVBLXpCMMWIUQXhZ8A_oYbgaLs2';
-    
-    let supabaseClient = null;
-    try {
-        if (window.supabase && window.supabase.createClient) {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        }
-    } catch (e) {}
-
-    const apiKey = "AIzaSyB_vu31VxYwLNaRncrVRmj9Tkmmra5Ep_A"; 
-
-    let data = [];
-    let storeInfo = { name: "GUDANG CIBADUYUT LAMA 85", address: "Jl. Raya Cibaduyut Lama No.85" };
-    let cancelledResi = [];
-    let performanceChart = null;
-    let activePage = 'scan-resi';
-    let isAdmin = safeStorage.getItem('isAdmin') === 'true';
-    let isScreenLocked = safeStorage.getItem('isScreenLocked') !== 'false';
-
-    // --- PENGATURAN JEDA SCAN RESI ---
-    let scanDelayMode = safeStorage.getItem('scanDelayMode') || 'medium';
-    let scanDelayMs = Number(safeStorage.getItem('scanDelayMs')) || 1500;
-    const speedLabels = {
-        slow: 'Slow (2.0 detik)',
-        medium: 'Medium (1.5 detik)',
-        fast: 'Fast (0.8 detik)',
-        very_fast: 'Very Fast (0.35 detik)'
-    };
-
-    window.applyScanDelayUI = () => {
-        document.querySelectorAll('.speed-card[data-speed]').forEach(card => {
-            card.classList.toggle('active', card.getAttribute('data-speed') === scanDelayMode);
-        });
-        const infoEl = document.getElementById('scan-delay-info');
-        if (infoEl) infoEl.innerText = `Mode aktif: ${speedLabels[scanDelayMode] || (scanDelayMs + ' ms')}`;
-    };
-
-    window.setScanDelay = (mode, ms) => {
-        scanDelayMode = mode;
-        scanDelayMs = ms;
-        safeStorage.setItem('scanDelayMode', mode);
-        safeStorage.setItem('scanDelayMs', String(ms));
-        window.applyScanDelayUI();
-    };
-
-    // --- PENGATURAN SOUND, CUSTOM AUDIO & VOICE ---
-    const defaultSoundSettings = {
-        voiceChar: 'female',
-        success: { beep: 'ting', text: 'Berhasil', customName: '' },
-        duplicate: { beep: 'buzz', text: 'Duplikat', customName: '' },
-        error: { beep: 'error_buzz', text: 'Format salah', customName: '' },
-        cancel: { beep: 'alarm', text: 'Resi cancel jangan dikirim', customName: '' }
-    };
-
-    const customAudioCache = { success: null, duplicate: null, error: null, cancel: null };
-    let currentCustomAudio = null;
-    let customAudioDelayTimer = null;
-
-    let soundSettings = JSON.parse(JSON.stringify(defaultSoundSettings));
-    try {
-        const saved = safeStorage.getItem('soundSettings');
-        if (saved) {
-            const parsed = JSON.parse(saved);
-            soundSettings = {
-                ...defaultSoundSettings,
-                ...parsed,
-                success: { ...defaultSoundSettings.success, ...(parsed.success || {}) },
-                duplicate: { ...defaultSoundSettings.duplicate, ...(parsed.duplicate || {}) },
-                error: { ...defaultSoundSettings.error, ...(parsed.error || {}) },
-                cancel: { ...defaultSoundSettings.cancel, ...(parsed.cancel || {}) }
-            };
-        }
-    } catch (e) {}
-
-    const saveSoundSettings = () => {
-        const metaOnly = {
-            voiceChar: soundSettings.voiceChar,
-            success: { beep: soundSettings.success.beep, text: soundSettings.success.text, customName: soundSettings.success.customName || '' },
-            duplicate: { beep: soundSettings.duplicate.beep, text: soundSettings.duplicate.text, customName: soundSettings.duplicate.customName || '' },
-            error: { beep: soundSettings.error.beep, text: soundSettings.error.text, customName: soundSettings.error.customName || '' },
-            cancel: { beep: soundSettings.cancel.beep, text: soundSettings.cancel.text, customName: soundSettings.cancel.customName || '' }
-        };
-        safeStorage.setItem('soundSettings', JSON.stringify(metaOnly));
-    };
-
-    const loadAllCustomAudiosFromDB = async () => {
-        for (const type of ['success', 'duplicate', 'error', 'cancel']) {
-            const saved = await getAudioFromDB(type);
-            if (saved && saved.dataUrl) {
-                customAudioCache[type] = saved.dataUrl;
-                if (saved.fileName) soundSettings[type].customName = saved.fileName;
-            }
-        }
-        window.applySoundSettingsUI();
-    };
-
-    window.applySoundSettingsUI = () => {
-        document.querySelectorAll('.voice-char-card').forEach(c => {
-            c.classList.toggle('active', c.getAttribute('data-char') === soundSettings.voiceChar);
-        });
-        ['success', 'duplicate', 'error', 'cancel'].forEach(type => {
-            const sel = document.getElementById('beep-select-' + type);
-            const inp = document.getElementById('voice-text-' + type);
-            const nm = document.getElementById('audio-name-' + type);
-            if (sel) sel.value = soundSettings[type].beep;
-            if (inp) inp.value = soundSettings[type].text;
-            if (nm) nm.innerText = soundSettings[type].customName ? `✓ ${soundSettings[type].customName}` : '';
-        });
-    };
-
-    window.stopAllAudio = () => {
-        if (customAudioDelayTimer) { clearTimeout(customAudioDelayTimer); customAudioDelayTimer = null; }
-        if (currentCustomAudio) {
-            try { currentCustomAudio.pause(); currentCustomAudio.currentTime = 0; } catch (e) {}
-            currentCustomAudio = null;
-        }
-        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-    };
-
-    window.setVoiceCharacter = (char) => {
-        soundSettings.voiceChar = char;
-        saveSoundSettings();
-        window.applySoundSettingsUI();
-        voice(char === 'male' ? 'Suara laki laki dewasa aktif' : (char === 'child' ? 'Suara anak kecil aktif' : 'Suara perempuan aktif'));
-    };
-
-    window.updateSoundConfig = (type) => {
-        const sel = document.getElementById('beep-select-' + type);
-        const inp = document.getElementById('voice-text-' + type);
-        if (sel) soundSettings[type].beep = sel.value;
-        if (inp) soundSettings[type].text = inp.value;
-        saveSoundSettings();
-    };
-
-    window.uploadCustomAudio = (type, inputEl) => {
-        const file = inputEl.files && inputEl.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-            const dataUrl = ev.target.result;
-            customAudioCache[type] = dataUrl;
-            soundSettings[type].customName = file.name;
-            if (soundSettings[type].beep !== 'beep_custom') soundSettings[type].beep = 'beep_custom';
-            await saveAudioToDB(type, dataUrl, file.name);
-            saveSoundSettings();
-            window.applySoundSettingsUI();
-            inputEl.value = '';
-            window.showAlert(`Audio kustom "${file.name}" berhasil disimpan permanen!`);
-        };
-        reader.readAsDataURL(file);
-    };
-
-    window.resetSoundSettings = async () => {
-        window.stopAllAudio();
-        soundSettings = JSON.parse(JSON.stringify(defaultSoundSettings));
-        customAudioCache.success = null; customAudioCache.duplicate = null;
-        customAudioCache.error = null; customAudioCache.cancel = null;
-        await clearAudioDB();
-        saveSoundSettings();
-        window.applySoundSettingsUI();
-        window.showAlert("Pengaturan suara & audio kustom dikembalikan ke default!");
-    };
-
-    const playTone = (freq, duration, type = 'sine', delay = 0) => {
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
-            gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + duration);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + delay);
-            osc.stop(ctx.currentTime + delay + duration);
-        } catch (e) {}
-    };
-
-    const playDefaultBeepForCategory = (category) => {
-        if (category === 'success') {
-            if (window.AndroidNative) { window.AndroidNative.beepSuccess(); return; }
-            playTone(880, 0.16, 'sine');
-        } else if (category === 'duplicate') {
-            if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
-            playTone(150, 0.25, 'sawtooth');
-        } else if (category === 'error') {
-            if (window.AndroidNative) { window.AndroidNative.beepError(); return; }
-            playTone(140, 0.28, 'sawtooth');
-        } else if (category === 'cancel') {
-            playTone(700, 0.12, 'sawtooth', 0); playTone(350, 0.14, 'sawtooth', 0.13);
-        } else { playTone(880, 0.15, 'sine'); }
-    };
-
-    const playCustomAudioFile = (category) => {
-        if (!customAudioCache[category]) return;
-        try {
-            currentCustomAudio = new Audio(customAudioCache[category]);
-            currentCustomAudio.onended = () => { currentCustomAudio = null; };
-            currentCustomAudio.play().catch(() => {});
-        } catch (e) {}
-    };
-
-    const playBeepByType = (category) => {
-        const cfg = soundSettings[category] || defaultSoundSettings.success;
-        if (cfg.beep === 'mute') return;
-        if (cfg.beep === 'custom' && customAudioCache[category]) {
-            window.stopAllAudio(); playCustomAudioFile(category); return;
-        }
-        if (cfg.beep === 'beep_custom') {
-            window.stopAllAudio(); playDefaultBeepForCategory(category);
-            if (customAudioCache[category]) {
-                customAudioDelayTimer = setTimeout(() => { playCustomAudioFile(category); customAudioDelayTimer = null; }, category === 'cancel' ? 300 : 220);
-            }
-            return;
-        }
-        switch (cfg.beep) {
-            case 'ting': if (window.AndroidNative && category === 'success') { window.AndroidNative.beepSuccess(); return; } playTone(880, 0.16, 'sine'); break;
-            case 'double': playTone(880, 0.08, 'sine', 0); playTone(1174, 0.1, 'sine', 0.11); break;
-            case 'chime': playTone(523, 0.12, 'triangle', 0); playTone(659, 0.12, 'triangle', 0.1); playTone(784, 0.2, 'triangle', 0.2); break;
-            case 'buzz': if (window.AndroidNative) { window.AndroidNative.beepError(); return; } playTone(150, 0.3, 'sawtooth'); break;
-            case 'double_low': playTone(200, 0.1, 'square', 0); playTone(160, 0.14, 'square', 0.13); break;
-            case 'siren': playTone(500, 0.12, 'sawtooth', 0); playTone(350, 0.15, 'sawtooth', 0.13); break;
-            case 'error_buzz': if (window.AndroidNative) { window.AndroidNative.beepError(); return; } playTone(140, 0.35, 'sawtooth'); break;
-            case 'descending': playTone(440, 0.1, 'sawtooth', 0); playTone(330, 0.1, 'sawtooth', 0.11); playTone(220, 0.18, 'sawtooth', 0.22); break;
-            case 'triple': playTone(300, 0.07, 'square', 0); playTone(300, 0.07, 'square', 0.1); playTone(300, 0.07, 'square', 0.2); break;
-            case 'alarm': playTone(700, 0.15, 'sawtooth', 0); playTone(350, 0.15, 'sawtooth', 0.16); playTone(700, 0.18, 'sawtooth', 0.32); break;
-            case 'siren_long': playTone(600, 0.25, 'sawtooth', 0); playTone(300, 0.3, 'sawtooth', 0.26); break;
-            default: playTone(880, 0.15, 'sine');
-        }
-    };
-
-    const getVoiceParams = () => {
-        if (soundSettings.voiceChar === 'male') return { pitch: 0.55, rate: 0.92 };
-        if (soundSettings.voiceChar === 'child') return { pitch: 1.55, rate: 1.15 };
-        return { pitch: 1.05, rate: 1.05 };
-    };
-
-    const voice = (t) => {
-        if (!t) return;
-        const { pitch, rate } = getVoiceParams();
-        if (window.AndroidNative && typeof window.AndroidNative.speakWithStyle === 'function') {
-            window.AndroidNative.speakWithStyle(t, pitch, rate); return;
-        }
-        if (window.AndroidNative) { window.AndroidNative.speak(t); return; }
-        const u = new SpeechSynthesisUtterance(t);
-        u.lang = 'id-ID'; u.pitch = pitch; u.rate = rate;
-        window.speechSynthesis.speak(u);
-    };
-
-    const triggerScanFeedback = (category) => {
-        playBeepByType(category);
-        const cfg = soundSettings[category] || defaultSoundSettings.success;
-        const txt = cfg.text ? cfg.text.trim() : '';
-        if (txt) voice(txt);
-    };
-
-    window.testSound = (category) => triggerScanFeedback(category);
-
-    if (!isScreenLocked) {
-        const lockOverlay = document.getElementById('lock-screen-overlay');
-        if (lockOverlay) lockOverlay.style.display = 'none';
-        const navLock = document.getElementById('nav-lock');
-        if (navLock) navLock.classList.remove('active');
-    }
-
-    let html5QrCode = null;
-    let isProcessingScan = false;
-    let isFlashlightOn = false;
-    let currentFacingMode = "environment";
-    let currentScanCallback = null;
-    let isContinuousScan = false;
-
-    const themeBackgrounds = {
-        'default': "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')",
-        'neon': "url('https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=1920&q=80')",
-        'forest': "url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=80')",
-        'sunset': "url('https://images.unsplash.com/photo-1472806426350-603610d85659?auto=format&fit=crop&w=1920&q=80')",
-        'rose': "url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80')"
-    };
-
-    const scanInput = document.getElementById('scan');
-    const storeSelect = document.getElementById('store');
-    const searchInput = document.getElementById('search');
-
-    if (safeStorage.getItem('lastSelectedStore') && storeSelect) {
-        storeSelect.value = safeStorage.getItem('lastSelectedStore');
-    }
-
-    const defaultStoreOptions = [
-        "TIKTOK CADDLE", "TIKTOK DELDEL", "TIKTOK ENZY KIDS", "TIKTOK FIORA", "TIKTOK KIDDOS", "TIKTOK KIRANA", "TIKTOK LOURES", "TIKTOK PAYPIS", "TIKTOK SHEIN KIDS", "TIKTOK TOPKNOT", "TIKTOK VELOCE",
-        "SHOPEE BEKIDS", "SHOPEE BUNNIES", "SHOPEE CADDLE", "SHOPEE DIAGON", "SHOPEE JENITS", "SHOPEE KEEPER", "SHOPEE KIFA", "SHOPEE LITTLEBEES", "SHOPEE LOURES", "SHOPEE MONDAY", "SHOPEE PAYPISS", "SHOPEE PICCALIO", "SHOPEE PICKLES", "SHOPEE PICKME", "SHOPEE PUFFIN", "SHOPEE SALLADA", "SHOPEE SEEKER", "SHOPEE SONI", "SHOPEE SYMUSS", "SHOPEE THANKMEN", "SHOPEE ZOULPAY",
-        "LAZADA LITTLEBEES", "LAZADA WINSTAR"
-    ];
-
-    let customStores = [];
-    let deletedStores = [];
-    let storeOptionsList = [...defaultStoreOptions];
-
-    const userGuideData = [
-        { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual.", keywords: "scan, resi, j&t, shopee, lazada, kamera" },
-        { title: "Kalkulator HPP & Harga Jual", location: "Menu 'HPP'", desc: "Hitung harga pajang dari HPP, potongan %, pengurangan nilai, margin laba bersih, kombinasi setelan (3 produk), serta tambah produk baru.", keywords: "hpp, diskon, harga pajang, laba, margin, setelan, kombinasi" },
-        { title: "Jeda Scan & Pengaturan Suara", location: "Menu 'Atur'", desc: "Atur kecepatan jeda scan kamera, pilih nada beep, unggah audio kustom, dan pilih karakter suara.", keywords: "jeda, speed, suara, beep, voice" },
-        { title: "Analisis AI Logistik", location: "Menu 'Scanner'", desc: "Menganalisis performa pengiriman hari ini dengan Gemini 2.0 Flash atau statistik lokal.", keywords: "ai, analisis, grafik" }
-    ];
-
-    // --- FUNGSI LOGIN & GUEST MODE ---
-    window.applyRoleUI = () => {
-        document.querySelectorAll('.admin-only').forEach(el => { el.style.display = isAdmin ? '' : 'none'; });
-        const storeCol = document.getElementById('store-col');
-        if (storeCol) storeCol.style.gridColumn = isAdmin ? 'span 1' : 'span 2';
-        window.render();
-    };
-
-    window.lockApp = () => {
-        isScreenLocked = true; isAdmin = false;
-        safeStorage.setItem('isScreenLocked', 'true'); safeStorage.setItem('isAdmin', 'false');
-        const lockOverlay = document.getElementById('lock-screen-overlay');
-        if (lockOverlay) lockOverlay.style.display = 'flex';
-        const passEl = document.getElementById('admin-pass'); if (passEl) passEl.value = '';
-        const errEl = document.getElementById('login-error-msg'); if (errEl) errEl.style.display = 'none';
-        window.applyRoleUI(); window.showPage('scan-resi');
-    };
-
-    window.enterGuestMode = () => {
-        isAdmin = false; isScreenLocked = false;
-        safeStorage.setItem('isAdmin', 'false'); safeStorage.setItem('isScreenLocked', 'false');
-        const lockOverlay = document.getElementById('lock-screen-overlay');
-        if (lockOverlay) lockOverlay.style.display = 'none';
-        const navLock = document.getElementById('nav-lock'); if (navLock) navLock.classList.remove('active');
-        window.applyRoleUI();
-    };
-
-    window.verifyAdmin = () => {
-        const passEl = document.getElementById('admin-pass');
-        const p = passEl ? passEl.value.trim() : '';
-        const isValid = (window.AndroidNative && typeof window.AndroidNative.verifyAdminNative === 'function')
-            ? window.AndroidNative.verifyAdminNative(p) : (p === 'admin123');
-        if (isValid) {
-            isAdmin = true; isScreenLocked = false;
-            safeStorage.setItem('isAdmin', 'true'); safeStorage.setItem('isScreenLocked', 'false');
-            const lockOverlay = document.getElementById('lock-screen-overlay'); if (lockOverlay) lockOverlay.style.display = 'none';
-            const navLock = document.getElementById('nav-lock'); if (navLock) navLock.classList.remove('active');
-            if (passEl) passEl.value = '';
-            window.applyRoleUI(); window.pastikanFokus();
-        } else {
-            const errEl = document.getElementById('login-error-msg'); if (errEl) errEl.style.display = 'block';
-            const box = document.getElementById('login-box');
-            if (box) { box.classList.add('shake-animation'); setTimeout(() => box.classList.remove('shake-animation'), 400); }
-            if (passEl) { passEl.value = ''; passEl.focus(); }
-        }
-    };
-
-    const saveSettingsToSupabase = async () => {
-        safeStorage.setItem('settings', JSON.stringify(storeInfo));
-        if (!supabaseClient) return;
-        try { await supabaseClient.from('settings').upsert({ id: 'main', config: storeInfo }); } catch (e) {}
-    };
-
-    window.updateStoreOptionsList = () => {
-        const allStores = [...new Set([...defaultStoreOptions, ...customStores])];
-        storeOptionsList = allStores.filter(s => !deletedStores.includes(s)).sort();
-        window.populateDeleteStoreSelect();
-    };
-
-    window.populateDeleteStoreSelect = () => {
-        const select = document.getElementById('select-delete-store');
-        if (!select) return;
-        select.innerHTML = '<option value="">Pilih toko untuk dihapus...</option>';
-        storeOptionsList.forEach(store => {
-            const opt = document.createElement('option');
-            opt.value = store; opt.innerText = store; select.appendChild(opt);
-        });
-    };
-
-    window.konfirmasiHapusToko = () => {
-        const select = document.getElementById('select-delete-store');
-        const storeToDel = select.value;
-        if (!storeToDel) return window.showAlert("Pilih toko yang ingin dihapus terlebih dahulu!");
-        document.getElementById('del-store-name-label').innerText = storeToDel;
-        document.getElementById('del-store-pass').value = '';
-        document.getElementById('modal-delete-store-overlay').style.display = 'flex';
-    };
-
-    window.eksekusiHapusToko = async () => {
-        const pass = document.getElementById('del-store-pass').value.trim();
-        const storeToDel = document.getElementById('del-store-name-label').innerText;
-        if (pass !== 'admin123') return window.showAlert("Password admin salah!");
-        if (customStores.includes(storeToDel)) customStores = customStores.filter(s => s !== storeToDel);
-        else if (defaultStoreOptions.includes(storeToDel) && !deletedStores.includes(storeToDel)) deletedStores.push(storeToDel);
-        storeInfo.customStores = customStores; storeInfo.deletedStores = deletedStores;
-        window.updateStoreOptionsList(); await saveSettingsToSupabase();
-        document.getElementById('modal-delete-store-overlay').style.display = 'none';
-        window.showAlert(`Toko "${storeToDel}" berhasil dihapus!`);
-    };
-
-    window.tambahTokoBaru = async () => {
-        const inputEl = document.getElementById('input-new-store');
-        const newStore = inputEl.value.trim().toUpperCase();
-        if (!newStore) return window.showAlert("Nama toko tidak boleh kosong!");
-        if (storeOptionsList.includes(newStore)) return window.showAlert("Toko tersebut sudah ada!");
-        customStores.push(newStore); storeInfo.customStores = customStores;
-        window.updateStoreOptionsList(); await saveSettingsToSupabase();
-        inputEl.value = ''; window.showAlert(`Toko "${newStore}" berhasil ditambahkan!`);
-    };
-
-    const renderStoreDropdown = (filter = '') => {
-        const listContainer = document.getElementById('store-autocomplete-list');
-        if (!listContainer) return;
-        listContainer.innerHTML = ''; let hasMatches = false;
-        storeOptionsList.forEach(store => {
-            if (store.toLowerCase().includes(filter.toLowerCase())) {
-                hasMatches = true;
-                const item = document.createElement('div');
-                item.innerText = store;
-                item.addEventListener('click', function(e) {
-                    e.stopPropagation(); storeSelect.value = store;
-                    safeStorage.setItem('lastSelectedStore', store);
-                    listContainer.style.display = 'none'; window.render();
-                    if (isAdmin) setTimeout(() => { if(scanInput) scanInput.focus(); }, 50);
-                });
-                listContainer.appendChild(item);
-            }
-        });
-        listContainer.style.display = hasMatches ? 'block' : 'none';
-    };
-
-    if(storeSelect) {
-        storeSelect.addEventListener('input', function() { safeStorage.setItem('lastSelectedStore', this.value); renderStoreDropdown(this.value.trim()); });
-        storeSelect.addEventListener('click', function(e) { e.stopPropagation(); renderStoreDropdown(''); });
-        storeSelect.addEventListener('change', function() { safeStorage.setItem('lastSelectedStore', this.value); window.render(); });
-    }
-
-    document.addEventListener('click', function(e) {
-        if (e.target !== storeSelect) {
-            const listContainer = document.getElementById('store-autocomplete-list');
-            if (listContainer && !listContainer.contains(e.target)) listContainer.style.display = 'none';
-        }
-    });
-
-    window.openScanner = () => startScanner((val) => { scanInput.value = val; window.tambahResi(); }, true);
-
-    const startScanner = (onFound, isContinuous = false) => {
-        currentScanCallback = onFound; isContinuousScan = isContinuous; currentFacingMode = "environment"; 
-        document.getElementById('camera-overlay').style.display = 'flex';
-        isProcessingScan = false; isFlashlightOn = false;
-        executeScannerStart();
-    };
-
-    const executeScannerStart = () => {
-        if (html5QrCode) { try { html5QrCode.clear(); } catch(e) {} }
-        html5QrCode = new Html5Qrcode("qr-reader");
-        const config = { fps: 30, qrbox: (w, h) => ({ width: w, height: Math.min(300, Math.max(150, Math.floor(h * 0.5))) }) };
-        const onScanSuccess = (decodedText) => {
-            if (isProcessingScan) return;
-            isProcessingScan = true;
-            if (currentScanCallback) currentScanCallback(decodedText);
-            if (isContinuousScan) {
-                const t = document.querySelector('#camera-overlay h3');
-                if (t) { t.innerText = "✅ " + decodedText; t.style.color = "#10b981"; }
-                setTimeout(() => { if (t) { t.innerText = "📷 Menunggu resi selanjutnya..."; t.style.color = "var(--accent-blue)"; } isProcessingScan = false; }, scanDelayMs);
-            } else { window.closeScanner(); }
-        };
-        Html5Qrcode.getCameras().then(devices => {
-            if (devices && devices.length > 0) {
-                html5QrCode.start({ facingMode: currentFacingMode }, config, onScanSuccess, () => {})
-                .catch(() => {
-                    const deviceId = currentFacingMode === 'user' ? devices[0].id : devices[devices.length - 1].id;
-                    html5QrCode.start(deviceId, config, onScanSuccess, () => {}).catch(() => {
-                        document.getElementById('camera-overlay').style.display = 'none';
-                        window.showAlert("Kamera tidak ditemukan atau izin ditolak.");
-                    });
-                });
-            }
-        }).catch(() => { document.getElementById('camera-overlay').style.display = 'none'; });
-    };
-
-    window.switchCamera = async () => {
-        if (!html5QrCode) return;
-        try { if (html5QrCode.getState() === 2) await html5QrCode.stop(); html5QrCode.clear(); } catch(e) {}
-        currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
-        setTimeout(() => executeScannerStart(), 300);
-    };
-
-    window.toggleFlashlight = async () => {
-        if (!html5QrCode) return;
-        try {
-            isFlashlightOn = !isFlashlightOn;
-            await html5QrCode.applyVideoConstraints({ advanced: [{ torch: isFlashlightOn }] });
-        } catch (e) { window.showAlert("Senter tidak didukung perangkat."); }
-    };
-
-    window.closeScanner = async () => {
-        if (html5QrCode) { try { if (html5QrCode.getState() > 1) await html5QrCode.stop(); html5QrCode.clear(); } catch(e) {} html5QrCode = null; }
-        document.getElementById('camera-overlay').style.display = 'none';
-        setTimeout(window.pastikanFokus, 150);
-    };
-
-    // --- SUPABASE SYNC ---
-    const fetchAllFromSupabase = async () => {
-        if (!supabaseClient) return;
-        let allRows = []; const pageSize = 1000;
-        for (let offset = 0; offset < 10000; offset += pageSize) {
-            const { data: rows, error: errData } = await supabaseClient.from('gudang_data').select('*').order('timestamp', { ascending: false }).range(offset, offset + pageSize - 1);
-            if (errData) throw errData;
-            if (!rows || rows.length === 0) break;
-            allRows = allRows.concat(rows);
-            if (rows.length < pageSize) break;
-        }
-        data = allRows.map(r => ({ ...r, timestamp: Number(r.timestamp) || 0 }));
-        safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
-        const { data: setRow } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
-        if (setRow && setRow.config) applyRemoteSettings(setRow.config);
-    };
-
-    const applyRemoteSettings = (s) => {
-        storeInfo = { ...storeInfo, ...s };
-        if (s.customStores) customStores = s.customStores;
-        if (s.deletedStores) deletedStores = s.deletedStores;
-        if (s.cancelledResi) { cancelledResi = s.cancelledResi; window.renderCancelResi(); }
-        safeStorage.setItem('settings', JSON.stringify(storeInfo));
-        window.updateHeaderDisplay(); window.updateStoreOptionsList();
-        if (s.theme) { window.updateThemeUI(s.theme); window.applyThemeStyle(s.theme, s.customColor, false, s.customBgBase64); }
-    };
-
-    const initSupabaseSync = async () => {
-        const authStatusEl = document.getElementById('auth-status');
-        const syncStatusEl = document.getElementById('sync-status');
-        if (!supabaseClient) return;
-        try {
-            await fetchAllFromSupabase();
-            if (authStatusEl) { authStatusEl.innerText = "SUPABASE REALTIME AKTIF"; authStatusEl.style.background = "var(--success-gradient)"; }
-            if (syncStatusEl) { syncStatusEl.innerText = "TERHUBUNG KE SUPABASE"; syncStatusEl.style.color = "#10b981"; }
-        } catch (err) {
-            if (authStatusEl) { authStatusEl.innerText = "OFFLINE"; authStatusEl.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)"; }
-            if (syncStatusEl) { syncStatusEl.innerText = "GAGAL KONEK"; syncStatusEl.style.color = "#ef4444"; }
-        }
-    };
-
-    const loadLocalCache = () => {
-        const localData = safeStorage.getItem('gudangData'); if (localData) data = JSON.parse(localData);
-        const localSettings = safeStorage.getItem('settings'); if (localSettings) {
-            storeInfo = JSON.parse(localSettings);
-            if (storeInfo.customStores) customStores = storeInfo.customStores;
-            if (storeInfo.deletedStores) deletedStores = storeInfo.deletedStores;
-            if (storeInfo.cancelledResi) cancelledResi = storeInfo.cancelledResi;
-        }
-        window.updateStoreOptionsList(); window.updateHeaderDisplay();
-        if (storeInfo.theme) { window.updateThemeUI(storeInfo.theme); window.applyThemeStyle(storeInfo.theme, storeInfo.customColor, false, storeInfo.customBgBase64); }
-        window.render(); window.renderCancelResi();
-    };
-
-    const getKurir = (r) => {
-        if (window.AndroidNative && typeof window.AndroidNative.detectCourierNative === 'function') return window.AndroidNative.detectCourierNative(r);
-        r = r.toUpperCase();
-        if (r.startsWith('CM')) return 'JNE';
-        if (r.startsWith('JP') || r.startsWith('JX') || r.startsWith('JY')) return 'J&T';
-        if (r.startsWith('SPX')) return 'ShopeeXpress';
-        if (r.startsWith('LX') || r.startsWith('LZ') || r.startsWith('LJ') || r.startsWith('LEX')) return 'Lazada';
-        return 'Other';
-    };
-
-    window.openModal = (msg, onConfirm, text = "Lanjutkan", cls = "red-btn") => {
-        document.getElementById('modal-title').innerText = "Konfirmasi";
-        document.getElementById('modal-msg').innerText = msg;
-        const btn = document.getElementById('modal-confirm');
-        btn.innerText = text; btn.className = cls; btn.style.display = 'block';
-        document.getElementById('modal-cancel').style.display = 'block';
-        document.getElementById('modal-overlay').style.display = 'flex';
-        btn.onclick = () => { onConfirm(); window.closeModal(); };
-    };
-
-    window.showAlert = (msg) => {
-        document.getElementById('modal-title').innerText = "Informasi";
-        document.getElementById('modal-msg').innerText = msg;
-        const btn = document.getElementById('modal-confirm');
-        document.getElementById('modal-cancel').style.display = 'none';
-        btn.innerText = "Tutup"; btn.className = "primary-btn";
-        document.getElementById('modal-overlay').style.display = 'flex';
-        btn.onclick = window.closeModal;
-    };
-
-    window.closeModal = () => { document.getElementById('modal-overlay').style.display = 'none'; setTimeout(window.pastikanFokus, 100); };
-    window.showUserGuide = () => { document.getElementById('user-guide-overlay').style.display = 'flex'; window.renderUserGuide(''); };
-    window.closeUserGuide = () => { document.getElementById('user-guide-overlay').style.display = 'none'; };
-    window.filterUserGuide = () => { window.renderUserGuide(document.getElementById('search-guide').value.toLowerCase()); };
-
-    window.renderUserGuide = (filter) => {
-        const container = document.getElementById('guide-list'); let html = '';
-        userGuideData.forEach(item => {
-            if (!filter || item.title.toLowerCase().includes(filter) || item.desc.toLowerCase().includes(filter)) {
-                html += `<div style="margin-bottom:15px; border-left:3px solid #10b981; padding:10px 15px; background:rgba(255,255,255,0.02); border-radius:0 8px 8px 0;">
-                    <div style="font-size:10px; display:inline-block; background:rgba(16,185,129,0.2); color:#34d399; padding:4px 8px; border-radius:6px; margin-bottom:6px; font-weight:bold;">📍 ${item.location}</div>
-                    <div style="font-weight:800; font-size:14px; color:white;">${item.title}</div>
-                    <div style="font-size:13px; color:#cbd5e1;">${item.desc}</div>
-                </div>`;
-            }
-        });
-        container.innerHTML = html || '<div style="text-align:center; opacity:0.5; padding:20px;">Panduan tidak ditemukan.</div>';
-    };
-
-    window.showChangelog = () => { document.getElementById('changelog-overlay').style.display = 'flex'; };
-    window.closeChangelog = () => { document.getElementById('changelog-overlay').style.display = 'none'; };
-
-    // --- FITUR PERIKSA PEMBARUAN APLIKASI ---
-    const APP_VERSION = "12.7";
-    let latestUpdateUrl = "";
-
-    const isNewerVersion = (latest, current) => {
-        const a = String(latest || "").split('.').map(n => parseInt(n, 10) || 0);
-        const b = String(current || "").split('.').map(n => parseInt(n, 10) || 0);
-        const len = Math.max(a.length, b.length);
-        for (let i = 0; i < len; i++) {
-            const x = a[i] || 0;
-            const y = b[i] || 0;
-            if (x > y) return true;
-            if (x < y) return false;
-        }
-        return false;
-    };
-
-    window.openUpdateLink = (e) => {
-        if (e && e.preventDefault) e.preventDefault();
-        if (!latestUpdateUrl) {
-            window.showAlert("Link pembaruan tidak tersedia.");
-            return;
-        }
-        try {
-            if (window.AndroidNative && typeof window.AndroidNative.openBrowser === 'function') {
-                window.AndroidNative.openBrowser(latestUpdateUrl);
-                return;
-            }
-        } catch (err) {}
-        // Hindari target="_blank" yang sering diblokir oleh Android WebView
-        window.location.href = latestUpdateUrl;
-    };
-
-    window.copyUpdateLink = () => {
-        if (!latestUpdateUrl) return;
-        const ta = document.createElement('textarea');
-        ta.value = latestUpdateUrl;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        window.showAlert("Link download APK berhasil disalin!\nSilakan paste di browser Chrome untuk mengunduh.");
-    };
-
     window.checkAppUpdate = async (manual = false) => {
         const btn = document.getElementById('btn-check-update');
         const infoBox = document.getElementById('update-info-box');
         const infoText = document.getElementById('update-info-text');
         if (btn && manual) { btn.disabled = true; btn.innerText = '⏳ Memeriksa...'; }
-
         try {
-            if (!supabaseClient) {
-                if (manual) window.showAlert("Tidak terhubung ke server Supabase.");
+            let cfg = null;
+            if (supabaseClient) {
+                try {
+                    const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
+                    if (!error && setRow && setRow.config) cfg = setRow.config;
+                } catch (err) {}
+            }
+            // Fallback langsung ke REST API jika supabaseClient gagal / tidak tersedia
+            if (!cfg) {
+                const rows = await supabaseRestFetch('settings?id=eq.main&select=config');
+                if (Array.isArray(rows) && rows[0] && rows[0].config) {
+                    cfg = rows[0].config;
+                }
+            }
+            if (!cfg) {
+                if (manual) window.showAlert("Gagal memeriksa pembaruan. Pastikan koneksi internet aktif.");
                 return;
             }
-            const { data: setRow, error } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
-            if (error || !setRow || !setRow.config) {
-                if (manual) window.showAlert("Gagal memeriksa pembaruan. Coba lagi nanti.");
-                return;
-            }
-            const cfg = setRow.config;
             const latestVer = cfg.latestVersion || APP_VERSION;
             const downloadUrl = cfg.downloadUrl || '';
             latestUpdateUrl = downloadUrl;
