@@ -1682,7 +1682,7 @@
             if (errMsg.includes('NotFoundError') || errMsg.includes('Requested device not found')) {
                 window.showAlert("Kamera tidak ditemukan pada perangkat ini. Silakan gunakan input manual atau scanner barcode USB/Bluetooth.");
             } else {
-                window.showAlert("Gagal mengakses kamera. Pastikan izin kamera sudah diizinkan di pengaturan HP/browser.");
+                window.showAlert("Gagal mengakses kamera (" + errMsg + "). Pastikan izin kamera aktif dan AndroidManifest.xml memiliki permission CAMERA.");
             }
         }
     };
