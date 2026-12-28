@@ -571,265 +571,6 @@
             background: rgba(15, 23, 42, 0.95);
             backdrop-filter: blur(32px);
             -webkit-backdrop-filter: blur(32px);
-            bo  margin-top: 0 !important;
-            padding: 10px 12px !important;
-            font-size: 12px !important;
-            border-radius: 12px !important;
-            background: var(--primary-gradient);
-            flex-shrink: 0;
-        }
-        .sound-stop-btn {
-            width: auto !important;
-            margin-top: 0 !important;
-            padding: 10px 12px !important;
-            font-size: 12px !important;
-            border-radius: 12px !important;
-            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-            flex-shrink: 0;
-        }
-        .custom-file-wrap {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            margin-top: 6px;
-            margin-bottom: 8px;
-        }
-        .custom-file-label {
-            font-size: 11px;
-            color: #cbd5e1;
-            background: rgba(255,255,255,0.08);
-            padding: 8px 12px;
-            border-radius: 10px;
-            cursor: pointer;
-            border: 1px dashed rgba(255,255,255,0.25);
-            flex: 1;
-            text-align: center;
-            margin: 0 !important;
-            text-transform: none !important;
-            letter-spacing: 0 !important;
-        }
-
-        nav {
-            position: fixed;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.45);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            display: flex;
-            justify-content: space-around;
-            padding: 10px;
-            border-radius: 40px;
-            border: 1px solid var(--glass-border);
-            z-index: 1000;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
-            width: 95%;
-            max-width: 440px;
-        }
-
-        .nav-item {
-            color: #94a3b8;
-            text-decoration: none;
-            font-size: 9px;
-            font-weight: 700;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.4s ease;
-            flex: 1;
-            padding: 8px 2px;
-            border-radius: 30px;
-            text-align: center;
-        }
-
-        .nav-item.active {
-            color: #fff;
-            background: rgba(255,255,255,0.12);
-        }
-
-        .nav-item svg { width: 20px; height: 20px; margin-bottom: 4px; }
-
-        .table-container { 
-            max-height: 450px; 
-            overflow-y: auto; 
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            border-radius: 16px;
-        }
-
-        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
-        th { padding: 10px 8px; font-size: 0.72rem; color: var(--accent-blue); text-align: left; white-space: nowrap; }
-        td { 
-            padding: 12px 8px; 
-            background: rgba(255,255,255,0.03); 
-            border-top: 1px solid rgba(255,255,255,0.05);
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            font-size: 12px;
-            white-space: nowrap;
-        }
-
-        #modal-overlay, #riwayat-overlay, #riwayat-detail-overlay, #camera-overlay, #csv-toko-overlay, #simpan-data-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(2, 6, 23, 0.75);
-            display: none; justify-content: center; align-items: center; z-index: 2000;
-            backdrop-filter: blur(5px);
-        }
-
-        #camera-overlay { z-index: 3500 !important; }
-        #modal-overlay { z-index: 4000 !important; }
-
-        .modal-content {
-            background: rgba(15, 23, 42, 0.9);
-            border: 1px solid var(--glass-border);
-            padding: 30px;
-            border-radius: 32px;
-            max-width: 400px;
-            width: 85%;
-            text-align: center;
-        }
-
-        #auth-status {
-            position: fixed;
-            top: 8px; right: 12px; font-size: 9px;
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            padding: 3px 10px; border-radius: 20px; z-index: 2000;
-            font-weight: 800; text-transform: uppercase;
-            max-width: 280px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .page { display: none; animation: slideUp 0.5s ease-out; }
-        .page.active { display: block; }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-
-        /* Kunci Layar Overlay */
-        #lock-screen-overlay {
-            display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(2, 6, 23, 0.8); z-index: 9999;
-            justify-content: center; align-items: center; flex-direction: column;
-            backdrop-filter: blur(12px);
-        }
-        @keyframes pulse-icon {
-            0% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 5px var(--accent-blue)); }
-            50% { transform: scale(1.1); opacity: 0.7; filter: drop-shadow(0 0 20px var(--accent-blue)); }
-            100% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 5px var(--accent-blue)); }
-        }
-
-        @keyframes slideInUp {
-            from { opacity: 0; transform: translateY(20px) scale(0.95); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-
-        .shake-animation {
-            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
-        }
-        
-        .modern-login-box {
-            display: block;
-            background: rgba(15, 23, 42, 0.65);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            padding: 35px 30px;
-            border-radius: 24px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            text-align: left;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            width: 320px;
-            max-width: 90%;
-            animation: slideInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .modern-login-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 25px;
-        }
-
-        .modern-login-header svg { color: var(--accent-blue); }
-
-        .modern-login-header h3 {
-            margin: 0;
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: white;
-            letter-spacing: -0.5px;
-        }
-
-        .input-group { position: relative; margin-bottom: 15px; }
-
-        .input-group svg {
-            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-            color: #94a3b8; width: 18px; height: 18px; z-index: 2;
-        }
-
-        .input-group input {
-            width: 100%; padding: 14px 14px 14px 42px;
-            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px; color: white; font-size: 14px; transition: all 0.3s ease;
-        }
-
-        .input-group input:focus {
-            background: rgba(255, 255, 255, 0.08); border-color: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
-        }
-
-        #login-error-msg {
-            color: #ef4444; font-size: 12.5px; margin-top: -5px; margin-bottom: 15px;
-            display: none; text-align: center; font-weight: 600;
-        }
-
-        .login-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-
-        .btn-primary-login {
-            background: var(--primary-gradient); color: white; font-weight: 700;
-            padding: 14px; border-radius: 12px; border: none; cursor: pointer;
-            transition: all 0.3s; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4); font-size: 15px;
-        }
-
-        .btn-primary-login:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6); }
-
-        .btn-ghost {
-            background: transparent; color: #94a3b8; font-weight: 600;
-            padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
-            cursor: pointer; transition: all 0.3s; font-size: 14px;
-        }
-
-        .btn-ghost:hover { background: rgba(255,255,255,0.05); color: white; border-color: rgba(255,255,255,0.2); }
-
-        /* Tema Kustom & Palet Visual */
-        [data-theme="neon"] { --primary-gradient: linear-gradient(135deg, #d946ef 0%, #9333ea 100%); --accent-blue: #e879f9; --glass-bg: rgba(30, 27, 75, 0.35); }
-        [data-theme="forest"] { --primary-gradient: linear-gradient(135deg, #10b981 0%, #047857 100%); --accent-blue: #34d399; --glass-bg: rgba(2, 44, 34, 0.35); }
-        [data-theme="sunset"] { --primary-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 100%); --accent-blue: #fdba74; --glass-bg: rgba(67, 20, 7, 0.35); }
-        [data-theme="rose"] { --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #be123c 100%); --accent-blue: #fda4af; --glass-bg: rgba(76, 5, 25, 0.35); }
-
-        /* Scanner Modal Specific */
-        #qr-reader { width: 100% !important; border: none !important; border-radius: 20px; overflow: hidden; }
-        #qr-reader__scan_region { background: black !important; }
-        #qr-reader video { border-radius: 20px; }
-
-        /* Custom Autocomplete Dropdown */
-        .autocomplete-items {
-            position: absolute;
-            border: 1px solid var(--glass-border);
-            border-top: none;
-            z-index: 999;
-            top: 100%; left: 0; right: 0;
-            background: rgba(15, 23, 42, 0.95);
-            backdrop-filter: blur(32px);
-            -webkit-backdrop-filter: blur(32px);
             border-radius: 0 0 14px 14px;
             max-height: 220px;
             overflow-y: auto;
@@ -936,15 +677,18 @@
             z-index: 10;
             padding-bottom: 40px;
         }
-        #hpp-product-combobox {
+        .hpp-combobox {
             position: relative;
             z-index: 40;
         }
-        #hpp-product-dropdown {
+        .hpp-combobox.open {
+            z-index: 60;
+        }
+        .hpp-dropdown-list {
             touch-action: pan-y;
             -webkit-overflow-scrolling: touch;
         }
-        #hpp-product-dropdown li {
+        .hpp-dropdown-list li {
             min-height: 44px;
             display: flex;
             align-items: center;
@@ -1160,7 +904,7 @@
                 <div style="font-size: 11px; color: #22d3ee; font-weight: 700;">Versi Terbaru • v12.7 LITE</div>
                 <div style="font-weight: bold; font-size: 14px; color: white;">Integrasi Kalkulator HPP & Harga Jual</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
-                    - 🧮 <b>Menu Navigasi "HPP":</b> Penambahan kalkulator HPP, konversi harga pajang, diskon, dan tambah produk baru dalam satu aplikasi.
+                    - 🧮 <b>Menu Navigasi "HPP":</b> Penambahan kalkulator HPP, konversi harga pajang, diskon, kombinasi setelan (3 produk), dan tambah produk baru dalam satu aplikasi.
                 </div>
             </div>
             <div style="border-left: 2px solid #06b6d4; padding-left: 15px;">
@@ -1330,15 +1074,41 @@
             <button type="button" onclick="window.openHppAddProduct()" class="success-btn" style="width:auto; margin:0; padding:8px 14px; font-size:12px;">+ Tambah Produk</button>
         </div>
 
-        <!-- Baris 1: Nama Produk & Size -->
+        <!-- Baris 1: Nama Produk (Kombinasi hingga 3 produk) & Size -->
         <div class="hpp-grid-3">
-            <div style="position:relative;" id="hpp-product-combobox">
-                <label for="hpp-product-select">Nama Produk</label>
-                <div style="position:relative;">
-                    <input type="text" id="hpp-product-select" autocomplete="off" placeholder="Ketik atau pilih nama produk..." style="padding-right:40px;">
-                    <button type="button" id="hpp-toggle-dropdown" style="position:absolute; right:0; top:0; bottom:0; width:40px; margin:0; padding:0; background:transparent; color:#cbd5e1; border:none;">▾</button>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="hpp-combobox" id="hpp-product-combobox">
+                    <label for="hpp-product-select">Nama Produk</label>
+                    <div style="position:relative;">
+                        <input type="text" id="hpp-product-select" autocomplete="off" placeholder="Ketik atau pilih nama produk..." style="padding-right:40px;">
+                        <button type="button" id="hpp-toggle-dropdown" style="position:absolute; right:0; top:0; bottom:0; width:40px; margin:0; padding:0; background:transparent; color:#cbd5e1; border:none;">▾</button>
+                    </div>
+                    <ul id="hpp-product-dropdown" class="hpp-dropdown-list"></ul>
                 </div>
-                <ul id="hpp-product-dropdown" class="hpp-dropdown-list"></ul>
+
+                <div class="hpp-combobox" id="hpp-product-combobox-2">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <label for="hpp-product-select-2" style="margin:0;">Nama Produk 2 <span style="font-size:10px; text-transform:none; color:var(--text-dim); font-weight:normal;">(opsional / setelan)</span></label>
+                    </div>
+                    <div style="position:relative;">
+                        <input type="text" id="hpp-product-select-2" autocomplete="off" placeholder="Kosong (pilih produk ke-2)..." style="padding-right:68px;">
+                        <button type="button" id="hpp-clear-2" title="Hapus produk 2" style="display:none; position:absolute; right:32px; top:0; bottom:0; width:30px; margin:0; padding:0; background:transparent; color:#f87171; border:none; font-size:15px;">✕</button>
+                        <button type="button" id="hpp-toggle-dropdown-2" style="position:absolute; right:0; top:0; bottom:0; width:36px; margin:0; padding:0; background:transparent; color:#cbd5e1; border:none;">▾</button>
+                    </div>
+                    <ul id="hpp-product-dropdown-2" class="hpp-dropdown-list"></ul>
+                </div>
+
+                <div class="hpp-combobox" id="hpp-product-combobox-3">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <label for="hpp-product-select-3" style="margin:0;">Nama Produk 3 <span style="font-size:10px; text-transform:none; color:var(--text-dim); font-weight:normal;">(opsional / setelan)</span></label>
+                    </div>
+                    <div style="position:relative;">
+                        <input type="text" id="hpp-product-select-3" autocomplete="off" placeholder="Kosong (pilih produk ke-3)..." style="padding-right:68px;">
+                        <button type="button" id="hpp-clear-3" title="Hapus produk 3" style="display:none; position:absolute; right:32px; top:0; bottom:0; width:30px; margin:0; padding:0; background:transparent; color:#f87171; border:none; font-size:15px;">✕</button>
+                        <button type="button" id="hpp-toggle-dropdown-3" style="position:absolute; right:0; top:0; bottom:0; width:36px; margin:0; padding:0; background:transparent; color:#cbd5e1; border:none;">▾</button>
+                    </div>
+                    <ul id="hpp-product-dropdown-3" class="hpp-dropdown-list"></ul>
+                </div>
             </div>
             <div>
                 <label for="hpp-size-select">Size</label>
@@ -2053,7 +1823,7 @@
 
     const userGuideData = [
         { title: "Scanner Resi Utama", location: "Menu 'Scanner'", desc: "Fitur untuk memindai resi menggunakan kamera atau hardware scanner manual.", keywords: "scan, resi, j&t, shopee, lazada, kamera" },
-        { title: "Kalkulator HPP & Harga Jual", location: "Menu 'HPP'", desc: "Hitung harga pajang dari HPP, potongan %, pengurangan nilai, margin laba bersih, serta tambah produk baru.", keywords: "hpp, diskon, harga pajang, laba, margin" },
+        { title: "Kalkulator HPP & Harga Jual", location: "Menu 'HPP'", desc: "Hitung harga pajang dari HPP, potongan %, pengurangan nilai, margin laba bersih, kombinasi setelan (3 produk), serta tambah produk baru.", keywords: "hpp, diskon, harga pajang, laba, margin, setelan, kombinasi" },
         { title: "Jeda Scan & Pengaturan Suara", location: "Menu 'Atur'", desc: "Atur kecepatan jeda scan kamera, pilih nada beep, unggah audio kustom, dan pilih karakter suara.", keywords: "jeda, speed, suara, beep, voice" },
         { title: "Analisis AI Logistik", location: "Menu 'Scanner'", desc: "Menganalisis performa pengiriman hari ini dengan Gemini 2.0 Flash atau statistik lokal.", keywords: "ai, analisis, grafik" }
     ];
@@ -2708,7 +2478,7 @@
         if (adminPassInput) adminPassInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.verifyAdmin(); });
     };
 
-    // --- LOGIKA KALKULATOR HPP (TERINTEGRASI & TERPISAH DARI SCANNER) ---
+    // --- LOGIKA KALKULATOR HPP (TERINTEGRASI & MENDUKUNG KOMBINASI 3 PRODUK) ---
     (function initHppModule() {
         const hppProducts = [
             { name: "Boxer List", prices: { S: 30500, M: 30500, L: 30500, XL: 30500, "2XL": 30500, "3XL": 30500 } },
@@ -2744,10 +2514,30 @@
             }
         } catch (e) {}
 
-        const prodInput = document.getElementById('hpp-product-select');
-        const combobox = document.getElementById('hpp-product-combobox');
-        const dropdown = document.getElementById('hpp-product-dropdown');
-        const toggleBtn = document.getElementById('hpp-toggle-dropdown');
+        const prodSlots = [
+            {
+                input: document.getElementById('hpp-product-select'),
+                combobox: document.getElementById('hpp-product-combobox'),
+                dropdown: document.getElementById('hpp-product-dropdown'),
+                toggleBtn: document.getElementById('hpp-toggle-dropdown'),
+                clearBtn: null
+            },
+            {
+                input: document.getElementById('hpp-product-select-2'),
+                combobox: document.getElementById('hpp-product-combobox-2'),
+                dropdown: document.getElementById('hpp-product-dropdown-2'),
+                toggleBtn: document.getElementById('hpp-toggle-dropdown-2'),
+                clearBtn: document.getElementById('hpp-clear-2')
+            },
+            {
+                input: document.getElementById('hpp-product-select-3'),
+                combobox: document.getElementById('hpp-product-combobox-3'),
+                dropdown: document.getElementById('hpp-product-dropdown-3'),
+                toggleBtn: document.getElementById('hpp-toggle-dropdown-3'),
+                clearBtn: document.getElementById('hpp-clear-3')
+            }
+        ];
+
         const sizeEl = document.getElementById('hpp-size-select');
         const modalEl = document.getElementById('hpp-modal-display');
         const pembagiEl = document.getElementById('hpp-pembagi-input');
@@ -2767,7 +2557,7 @@
         const resetBtn = document.getElementById('hpp-reset-btn');
         const toastEl = document.getElementById('hpp-toast');
 
-        if (!prodInput) return;
+        if (!prodSlots[0].input) return;
 
         let toastTimer = null;
         const showHppToast = (msg) => {
@@ -2777,10 +2567,26 @@
         };
 
         const fmtRp = (n) => (isNaN(n) || n === null) ? 'Rp 0' : 'Rp ' + Math.round(n).toLocaleString('id-ID');
-        const getHppModal = () => {
-            const p = hppProducts.find(x => x.name.toLowerCase() === prodInput.value.trim().toLowerCase());
-            return p ? p.prices[sizeEl.value] : 0;
+
+        const getSelectedProductsSummary = () => {
+            const selected = [];
+            let totalHpp = 0;
+            prodSlots.forEach(slot => {
+                if (!slot.input) return;
+                const val = slot.input.value.trim();
+                if (slot.clearBtn) slot.clearBtn.style.display = val ? 'block' : 'none';
+                if (!val) return;
+                const p = hppProducts.find(x => x.name.toLowerCase() === val.toLowerCase());
+                if (p) {
+                    const price = p.prices[sizeEl.value] || 0;
+                    totalHpp += price;
+                    selected.push(`${p.name} (${fmtRp(price)})`);
+                }
+            });
+            return { selected, totalHpp };
         };
+
+        const getHppModal = () => getSelectedProductsSummary().totalHpp;
 
         let lastKonversi = 0;
         const calcKonversi = () => {
@@ -2825,43 +2631,95 @@
 
         const updateAll = () => { modalEl.innerText = fmtRp(getHppModal()); calcKonversi(); calcResult(); };
 
-        const renderList = (filter = '') => {
-            dropdown.innerHTML = '';
+        const closeAllDropdowns = (exceptSlot = null) => {
+            prodSlots.forEach(s => {
+                if (s === exceptSlot) return;
+                if (s.dropdown) s.dropdown.style.display = 'none';
+                if (s.combobox) s.combobox.classList.remove('open');
+            });
+        };
+
+        const renderSlotList = (slot, filter = '') => {
+            if (!slot.dropdown) return;
+            slot.dropdown.innerHTML = '';
             const q = filter.trim().toLowerCase();
             const filtered = hppProducts.filter(p => p.name.toLowerCase().includes(q));
             if (filtered.length === 0) {
                 const li = document.createElement('li'); li.innerText = 'Produk tidak ditemukan'; li.style.fontStyle = 'italic';
-                dropdown.appendChild(li); return;
+                slot.dropdown.appendChild(li); return;
             }
             filtered.forEach(p => {
                 const li = document.createElement('li'); li.innerText = p.name;
                 const selectProduct = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    prodInput.value = p.name;
-                    dropdown.style.display = 'none';
+                    slot.input.value = p.name;
+                    slot.dropdown.style.display = 'none';
+                    if (slot.combobox) slot.combobox.classList.remove('open');
                     updateAll();
                 };
                 li.addEventListener('click', selectProduct);
                 li.addEventListener('mousedown', selectProduct);
-                dropdown.appendChild(li);
+                slot.dropdown.appendChild(li);
             });
         };
 
+        prodSlots.forEach(slot => {
+            if (!slot.input) return;
+            slot.input.addEventListener('focus', () => {
+                closeAllDropdowns(slot);
+                renderSlotList(slot, '');
+                slot.dropdown.style.display = 'block';
+                if (slot.combobox) slot.combobox.classList.add('open');
+            });
+            slot.input.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeAllDropdowns(slot);
+                renderSlotList(slot, '');
+                slot.dropdown.style.display = 'block';
+                if (slot.combobox) slot.combobox.classList.add('open');
+            });
+            slot.input.addEventListener('input', () => {
+                closeAllDropdowns(slot);
+                renderSlotList(slot, slot.input.value);
+                slot.dropdown.style.display = 'block';
+                if (slot.combobox) slot.combobox.classList.add('open');
+                updateAll();
+            });
+            if (slot.toggleBtn) {
+                slot.toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (slot.dropdown.style.display === 'block') {
+                        slot.dropdown.style.display = 'none';
+                        if (slot.combobox) slot.combobox.classList.remove('open');
+                    } else {
+                        closeAllDropdowns(slot);
+                        renderSlotList(slot, '');
+                        slot.dropdown.style.display = 'block';
+                        if (slot.combobox) slot.combobox.classList.add('open');
+                        slot.input.focus();
+                    }
+                });
+            }
+            if (slot.clearBtn) {
+                slot.clearBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    slot.input.value = '';
+                    slot.clearBtn.style.display = 'none';
+                    updateAll();
+                });
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const insideAny = prodSlots.some(s => s.combobox && s.combobox.contains(e.target));
+            if (!insideAny) closeAllDropdowns();
+        });
+
         const savedPembagi = safeStorage.getItem('hpp_pembagi_persen');
         if (savedPembagi) pembagiEl.value = savedPembagi;
-        prodInput.value = hppProducts[0].name;
+        prodSlots[0].input.value = hppProducts[0].name;
         updateAll();
-
-        prodInput.addEventListener('focus', () => { renderList(''); dropdown.style.display = 'block'; });
-        prodInput.addEventListener('click', (e) => { e.stopPropagation(); renderList(''); dropdown.style.display = 'block'; });
-        prodInput.addEventListener('input', () => { renderList(prodInput.value); dropdown.style.display = 'block'; updateAll(); });
-        toggleBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (dropdown.style.display === 'block') dropdown.style.display = 'none';
-            else { renderList(''); dropdown.style.display = 'block'; prodInput.focus(); }
-        });
-        document.addEventListener('click', (e) => { if (combobox && !combobox.contains(e.target)) dropdown.style.display = 'none'; });
 
         const sizePills = document.querySelectorAll('#hpp-size-pills .hpp-size-pill');
         sizePills.forEach(btn => {
@@ -2885,13 +2743,17 @@
         });
         pakaiBtn.addEventListener('click', () => { hargaPajangEl.value = lastKonversi; calcResult(); showHppToast('Harga pajang diterapkan'); });
         copyBtn.addEventListener('click', () => {
-            const txt = `${prodInput.value} (${sizeEl.value})\nHPP: ${modalEl.innerText}\nHarga Pajang: ${hargaPajangEl.value ? fmtRp(parseFloat(hargaPajangEl.value)) : '-'}\nHasil Akhir: ${hasilDispEl.innerText}`;
+            const { selected } = getSelectedProductsSummary();
+            const labelProduk = selected.length > 1 ? `Kombinasi (${sizeEl.value}):\n- ${selected.join('\n- ')}` : `${prodSlots[0].input.value} (${sizeEl.value})`;
+            const txt = `${labelProduk}\nTotal HPP: ${modalEl.innerText}\nHarga Pajang: ${hargaPajangEl.value ? fmtRp(parseFloat(hargaPajangEl.value)) : '-'}\nHasil Akhir: ${hasilDispEl.innerText}`;
             const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
             document.execCommand('copy'); document.body.removeChild(ta); showHppToast('Ringkasan disalin');
         });
         resetBtn.addEventListener('click', () => {
+            if (prodSlots[1].input) prodSlots[1].input.value = '';
+            if (prodSlots[2].input) prodSlots[2].input.value = '';
             diskonKonvEl.value = ''; hargaPajangEl.value = ''; persenEl.value = ''; penguranganEl.value = '';
-            calcKonversi(); calcResult(); showHppToast('Isian HPP direset');
+            updateAll(); showHppToast('Isian HPP direset');
         });
 
         const addOverlay = document.getElementById('hpp-add-product-overlay');
@@ -2923,7 +2785,7 @@
                     if (sIdx >= 0) saved[sIdx] = item; else saved.push(item);
                     safeStorage.setItem('hpp_custom_products', JSON.stringify(saved));
                 } catch (err) {}
-                prodInput.value = item.name; updateAll(); window.closeHppAddProduct();
+                prodSlots[0].input.value = item.name; updateAll(); window.closeHppAddProduct();
                 showHppToast(`Produk "${item.name}" ditambahkan`);
             });
         }
