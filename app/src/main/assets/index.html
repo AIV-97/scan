@@ -613,6 +613,10 @@
             object-fit: cover !important;
             border-radius: 0 !important;
         }
+        /* Sembunyikan kotak & lapisan gelap tengah dari html5-qrcode */
+        #qr-shaded-region {
+            display: none !important;
+        }
         .autocomplete-items div {
             padding: 12px 15px;
             cursor: pointer;
@@ -1679,13 +1683,9 @@
 
             // Langsung gunakan facingMode (lebih stabil untuk kamera HP di WebView Android)
             // Fallback ke daftar kamera hanya jika facingMode gagal
+            // Hapus qrbox agar seluruh layar penuh menjadi area scan tanpa kotak di tengah
             const qrConfig = {
-                fps: 12,
-                qrbox: (viewfinderWidth, viewfinderHeight) => {
-                    const w = Math.floor(viewfinderWidth * 0.78);
-                    const h = Math.floor(Math.min(viewfinderHeight * 0.32, 220));
-                    return { width: w, height: h };
-                }
+                fps: 12
             };
 
             const onScanSuccess = (decodedText) => {
