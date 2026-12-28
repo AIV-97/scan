@@ -2054,9 +2054,32 @@
             ? window.AndroidNative.thermalGetTargetFps()
             : 12;
 
+        // Optimasi khusus barcode panjang Lazada (LXAD, JNAP) & Shopee/TikTok (Code-128)
+        const supportedFormats = (typeof Html5QrcodeSupportedFormats !== 'undefined')
+            ? [
+                Html5QrcodeSupportedFormats.CODE_128,
+                Html5QrcodeSupportedFormats.QR_CODE,
+                Html5QrcodeSupportedFormats.CODE_39,
+                Html5QrcodeSupportedFormats.EAN_13
+              ]
+            : undefined;
+
         const config = {
             fps: targetFps,
-            qrbox: (w, h) => ({ width: w, height: Math.min(300, Math.max(150, Math.floor(h * 0.5))) })
+            formatsToSupport: supportedFormats,
+            experimentalFeatures: {
+                useBarCodeDetectorIfSupported: true
+            },
+            videoConstraints: {
+                facingMode: currentFacingMode,
+                focusMode: "continuous",
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            },
+            qrbox: (w, h) => ({
+                width: Math.floor(w * 0.92),
+                height: Math.min(220, Math.max(140, Math.floor(h * 0.28)))
+            })
         };
         const onScanSuccess = (decodedText) => {
             if (isProcessingScan) return;
