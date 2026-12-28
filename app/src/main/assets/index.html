@@ -12,7 +12,7 @@
     <!-- Library untuk Grafik, Camera Scanner, dan Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
-    <script src="supabase.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --glass-bg: rgba(15, 23, 42, 0.25);
@@ -1003,7 +1003,7 @@
         <span>Scanner</span>
     </div>
     <div class="nav-item" onclick="window.showPage('settings')" id="nav-settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         <span>Atur</span>
     </div>
     <div class="nav-item" onclick="window.showPage('info')" id="nav-info">
@@ -1115,54 +1115,46 @@
                 <h2 style="margin:0; font-size:1.15rem; color:#fff;">🧮 Kalkulator HPP & Harga Jual</h2>
                 <p style="margin:3px 0 0 0; font-size:11.5px; color:var(--text-dim);">konventer penentu diskon, harga pajang dan perhitungan laba</p>
             </div>
-            <button type="button" onclick="window.openHppAddProduct()" class="success-btn" style="width:auto; margin:0; padding:8px 14px; font-size:12px;">+ Tambah Produk</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" onclick="window.openHppManagePrices()" class="primary-btn" style="width:auto; margin:0; padding:8px 12px; font-size:12px;">✏️ Edit HPP</button>
+                <button type="button" onclick="window.openHppAddProduct()" class="success-btn" style="width:auto; margin:0; padding:8px 14px; font-size:12px;">+ Tambah Produk</button>
+            </div>
         </div>
 
         <div class="hpp-grid-3">
-            <div style="display:flex; flex-direction:column; gap:12px;">
+            <div>
                 <div class="hpp-combobox" id="hpp-product-combobox">
                     <label for="hpp-product-select">Nama Produk</label>
                     <div style="position:relative;">
-                        <input type="text" id="hpp-product-select" autocomplete="off" placeholder="Ketik atau pilih nama produk..." style="padding-right:40px;">
-                        <button type="button" id="hpp-toggle-dropdown" style="position:absolute; right:0; top:0; bottom:0; width:40px; margin:0; padding:0; background:transparent; color:#cbd5e1; border:none;">▾</button>
+                        <input type="text" id="hpp-product-select" placeholder="Ketik atau pilih produk..." autocomplete="off" style="padding-right:38px;">
+                        <button type="button" id="hpp-toggle-dropdown" aria-label="Tampilkan daftar produk" style="position:absolute; right:0; top:0; bottom:0; width:38px; margin:0; padding:0; background:transparent; border:none; color:var(--text-dim); display:flex; align-items:center; justify-content:center;">▾</button>
                     </div>
                     <ul id="hpp-product-dropdown" class="hpp-dropdown-list"></ul>
                 </div>
 
-                <div class="hpp-combobox" id="hpp-product-combobox-2">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <label for="hpp-product-select-2" style="margin:0;">Nama Produk 2 <span style="font-size:10px; text-transform:none; color:var(--text-dim); font-weight:normal;">(opsional / setelan)</span></label>
-                    </div>
+                <div class="hpp-combobox" id="hpp-product-combobox-2" style="margin-top:12px;">
+                    <label for="hpp-product-select-2">Nama Produk 2 <span style="font-size:10px; text-transform:none; color:var(--text-dim); font-weight:normal;">(opsional / setelan)</span></label>
                     <div style="position:relative;">
-                        <input type="text" id="hpp-product-select-2" autocomplete="off" placeholder="Kosong (pilih produk ke-2)..." style="padding-right:68px;">
-                        <button type="button" id="hpp-clear-2" title="Hapus produk 2" style="display:none; position:absolute; right:32px; top:0; bottom:0; width:30px; margin:0; padding:0; background:transparent; color:#f87171; border:none; font-size:15px;">✕</button>
-                        <button type="button" id="hpp-toggle-dropdown-2" style="position:absolute; right:0; top:0; bottom:0; width:36px; margin:0; padding:0; background:transparent; color:#cbd5e1; border:none;">▾</button>
+                        <input type="text" id="hpp-product-select-2" placeholder="Kosong (pilih produk ke-2)..." autocomplete="off" style="padding-right:64px;">
+                        <button type="button" id="hpp-clear-2" title="Hapus produk ke-2" style="display:none; position:absolute; right:32px; top:50%; transform:translateY(-50%); width:24px; height:24px; margin:0; padding:0; background:rgba(239,68,68,0.25); color:#fca5a5; border-radius:8px; font-size:11px;">✖</button>
+                        <button type="button" id="hpp-toggle-dropdown-2" aria-label="Tampilkan daftar produk 2" style="position:absolute; right:0; top:0; bottom:0; width:34px; margin:0; padding:0; background:transparent; border:none; color:var(--text-dim); display:flex; align-items:center; justify-content:center;">▾</button>
                     </div>
                     <ul id="hpp-product-dropdown-2" class="hpp-dropdown-list"></ul>
                 </div>
 
-                <div class="hpp-combobox" id="hpp-product-combobox-3">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <label for="hpp-product-select-3" style="margin:0;">Nama Produk 3 <span style="font-size:10px; text-transform:none; color:var(--text-dim); font-weight:normal;">(opsional / setelan)</span></label>
-                    </div>
+                <div class="hpp-combobox" id="hpp-product-combobox-3" style="margin-top:12px;">
+                    <label for="hpp-product-select-3">Nama Produk 3 <span style="font-size:10px; text-transform:none; color:var(--text-dim); font-weight:normal;">(opsional / setelan)</span></label>
                     <div style="position:relative;">
-                        <input type="text" id="hpp-product-select-3" autocomplete="off" placeholder="Kosong (pilih produk ke-3)..." style="padding-right:68px;">
-                        <button type="button" id="hpp-clear-3" title="Hapus produk 3" style="display:none; position:absolute; right:32px; top:0; bottom:0; width:30px; margin:0; padding:0; background:transparent; color:#f87171; border:none; font-size:15px;">✕</button>
-                        <button type="button" id="hpp-toggle-dropdown-3" style="position:absolute; right:0; top:0; bottom:0; width:36px; margin:0; padding:0; background:transparent; color:#cbd5e1; border:none;">▾</button>
+                        <input type="text" id="hpp-product-select-3" placeholder="Kosong (pilih produk ke-3)..." autocomplete="off" style="padding-right:64px;">
+                        <button type="button" id="hpp-clear-3" title="Hapus produk ke-3" style="display:none; position:absolute; right:32px; top:50%; transform:translateY(-50%); width:24px; height:24px; margin:0; padding:0; background:rgba(239,68,68,0.25); color:#fca5a5; border-radius:8px; font-size:11px;">✖</button>
+                        <button type="button" id="hpp-toggle-dropdown-3" aria-label="Tampilkan daftar produk 3" style="position:absolute; right:0; top:0; bottom:0; width:34px; margin:0; padding:0; background:transparent; border:none; color:var(--text-dim); display:flex; align-items:center; justify-content:center;">▾</button>
                     </div>
                     <ul id="hpp-product-dropdown-3" class="hpp-dropdown-list"></ul>
                 </div>
             </div>
+
             <div>
                 <label for="hpp-size-select">Size</label>
-                <div class="hpp-size-pills" id="hpp-size-pills">
-                    <button type="button" class="hpp-size-pill active" data-size="S">S</button>
-                    <button type="button" class="hpp-size-pill" data-size="M">M</button>
-                    <button type="button" class="hpp-size-pill" data-size="L">L</button>
-                    <button type="button" class="hpp-size-pill" data-size="XL">XL</button>
-                    <button type="button" class="hpp-size-pill" data-size="2XL">2XL</button>
-                    <button type="button" class="hpp-size-pill" data-size="3XL">3XL</button>
-                </div>
                 <select id="hpp-size-select" style="display:none;">
                     <option value="S">S</option>
                     <option value="M">M</option>
@@ -1171,12 +1163,30 @@
                     <option value="2XL">2XL</option>
                     <option value="3XL">3XL</option>
                 </select>
+                <div id="hpp-size-pills" class="hpp-size-pills">
+                    <button type="button" class="hpp-size-pill active" data-size="S">S</button>
+                    <button type="button" class="hpp-size-pill" data-size="M">M</button>
+                    <button type="button" class="hpp-size-pill" data-size="L">L</button>
+                    <button type="button" class="hpp-size-pill" data-size="XL">XL</button>
+                    <button type="button" class="hpp-size-pill" data-size="2XL">2XL</button>
+                    <button type="button" class="hpp-size-pill" data-size="3XL">3XL</button>
+                </div>
             </div>
         </div>
 
-        <div class="hpp-soft-box">
-            <span style="font-size:12.5px; font-weight:700; color:#bfdbfe;">Harga Modal Dasar (HPP Awal)</span>
-            <span id="hpp-modal-display" style="font-size:1.05rem; font-weight:800; color:#fff;">Rp 0</span>
+        <div class="hpp-soft-box" style="flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; flex-direction:column; gap:2px;">
+                <span style="font-size:12.5px; font-weight:700; color:#bfdbfe;">Harga Modal Dasar (HPP Awal)</span>
+                <span id="hpp-manual-badge" style="font-size:10.5px; color:#93c5fd;">Otomatis dari produk & size</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+                <div style="position:relative; width:145px;">
+                    <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#93c5fd;">Rp</span>
+                    <input type="number" id="hpp-manual-input" min="0" step="any" placeholder="Manual..." style="padding:8px 10px 8px 30px; font-size:13.5px; font-weight:800; border-color:rgba(96,165,250,0.45); background:rgba(15,23,42,0.55); text-align:right;">
+                </div>
+                <button type="button" id="hpp-manual-reset-btn" title="Kembali ke HPP otomatis" style="display:none; width:auto; margin:0; padding:8px 10px; font-size:11px; border-radius:10px; background:rgba(239,68,68,0.25); border:1px solid rgba(239,68,68,0.4); color:#fca5a5;">Auto</button>
+                <span id="hpp-modal-display" style="font-size:1.05rem; font-weight:800; color:#fff; white-space:nowrap;">Rp 0</span>
+            </div>
         </div>
 
         <div class="hpp-conv-card">
@@ -1195,13 +1205,13 @@
                 </div>
                 <div>
                     <label for="hpp-diskon-konversi" style="font-size:11px; margin-bottom:6px;">Diskon (%)</label>
-                    <input type="number" id="hpp-diskon-konversi" step="any" placeholder="0">
+                    <input type="number" id="hpp-diskon-konversi" step="any" placeholder="0" style="padding:12px 14px; border-color:rgba(245,158,11,0.35);">
                 </div>
                 <div>
                     <label style="font-size:11px; margin-bottom:6px;">Harga Pajang</label>
                     <div style="display:flex; gap:6px; align-items:center;">
-                        <div id="hpp-konversi-display" class="hpp-conv-display" style="flex:1; background:rgba(245,158,11,0.2); border-color:rgba(245,158,11,0.5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Rp 0</div>
-                        <button type="button" id="hpp-pakai-btn" style="width:auto; margin:0; padding:12px 14px; font-size:12px; background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%); flex-shrink:0;">Pakai</button>
+                        <div id="hpp-konversi-display" class="hpp-conv-display" style="background:rgba(245,158,11,0.2); border-color:rgba(245,158,11,0.5);">Rp 0</div>
+                        <button type="button" id="hpp-pakai-btn" style="width:auto; margin:0; padding:12px 14px; font-size:12px; border-radius:12px; background:linear-gradient(135deg,#f59e0b,#d97706); flex-shrink:0;">Pakai</button>
                     </div>
                 </div>
             </div>
@@ -1271,6 +1281,25 @@
     </div>
 </div>
 
+<!-- Modal Kelola / Edit Harga HPP Per Size -->
+<div id="hpp-manage-overlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(2,6,23,0.82); display:none; justify-content:center; align-items:center; z-index:3100; backdrop-filter:blur(6px);">
+    <div class="modal-content" style="max-width:680px; width:94%; max-height:86vh; display:flex; flex-direction:column; text-align:left; padding:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">
+            <div>
+                <h3 style="margin:0; font-size:1.1rem; color:var(--accent-blue);">✏️ Edit Harga HPP Produk per Size</h3>
+                <p style="margin:2px 0 0 0; font-size:11px; color:var(--text-dim);">Ubah harga langsung jika ada kenaikan, lalu klik Simpan Semua.</p>
+            </div>
+            <button type="button" onclick="window.closeHppManagePrices()" style="width:auto; margin:0; padding:6px 12px; font-size:12px; background:rgba(255,255,255,0.1);">✖</button>
+        </div>
+        <input type="text" id="hpp-manage-search" placeholder="Cari nama produk..." oninput="window.renderHppManageList()" style="margin-bottom:12px; padding:10px 12px; font-size:13px;">
+        <div id="hpp-manage-list" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
+        <div class="row" style="margin-top:14px; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
+            <button type="button" onclick="window.saveAllHppPrices()" class="success-btn" style="margin-top:0;">💾 Simpan Semua Perubahan</button>
+            <button type="button" onclick="window.closeHppManagePrices()" style="margin-top:0; background:rgba(255,255,255,0.1);">Batal</button>
+        </div>
+    </div>
+</div>
+
 <!-- Toast HPP -->
 <div id="hpp-toast">Berhasil</div>
 
@@ -1302,52 +1331,6 @@
         <div id="scan-delay-info" style="margin-top: 14px; font-size: 13px; color: var(--accent-blue); text-align: center; font-weight: 700;">
             Mode aktif: Medium (1.5 detik)
         </div>
-    </div>
-
-    <div class="box">
-        <label>🗣️ Karakter Suara (Voice)</label>
-        <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 0; margin-bottom: 8px;">
-            Pilih karakter suara untuk pembacaan teks saat scan:
-        </p>
-        <div class="voice-char-grid">
-            <div class="speed-card voice-char-card" data-char="female" onclick="window.setVoiceCharacter('female')">
-                <div class="speed-title">👩 Perempuan</div>
-                <div class="speed-desc">Normal / Jelas</div>
-            </div>
-            <div class="speed-card voice-char-card" data-char="male" onclick="window.setVoiceCharacter('male')">
-                <div class="speed-title">👨 Laki-laki</div>
-                <div class="speed-desc">Dewasa / Berat</div>
-            </div>
-            <div class="speed-card voice-char-card" data-char="child" onclick="window.setVoiceCharacter('child')">
-                <div class="speed-title">🧒 Anak Kecil</div>
-                <div class="speed-desc">Ceria / Tinggi</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="box" style="position: relative; z-index: 50;">
-        <div class="row">
-            <div id="store-col">
-                <label>Pilih Toko</label>
-                <div style="position: relative;">
-                    <input id="store" type="text" placeholder="Ketik atau pilih toko..." value="TIKTOK CADDLE" autocomplete="off" style="padding-right: 40px; cursor: pointer;">
-                    <div style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #94a3b8;">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                    </div>
-                    <div id="store-autocomplete-list" class="autocomplete-items"></div>
-                </div>
-            </div>
-            <div id="scan-col" class="admin-only">
-                <label>Scan / Manual</label>
-                <div style="position: relative; display: flex; gap: 8px;">
-                    <input id="scan" type="text" placeholder="Scan barcode di sini..." autocomplete="off">
-                    <button onclick="window.openScanner()" class="primary-btn" style="width: 50px; margin-top: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px;" title="Scan pakai kamera">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                    </button>
-                </div>
-            </div>
-        </div>
-        <div id="status" style="margin-top:12px; font-weight:700; text-align:center; font-size:14px; color: var(--accent-blue);">Sistem Lite Siap</div>
     </div>
 
     <div class="box admin-only">
@@ -1424,6 +1407,27 @@
         <div class="row">
             <button type="button" onclick="window.showUserGuide()" class="success-btn" style="margin-top:0;">📖 Manual & Tata Cara</button>
             <button type="button" onclick="window.showChangelog()" class="primary-btn" style="margin-top:0;">📜 Riwayat Pembaruan</button>
+        </div>
+    </div>
+
+    <div class="box">
+        <label>🗣️ Karakter Suara (Voice)</label>
+        <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 0; margin-bottom: 8px;">
+            Pilih karakter suara untuk pembacaan teks saat scan:
+        </p>
+        <div class="voice-char-grid">
+            <div class="speed-card voice-char-card" data-char="female" onclick="window.setVoiceCharacter('female')">
+                <div class="speed-title">👩 Perempuan</div>
+                <div class="speed-desc">Normal / Jelas</div>
+            </div>
+            <div class="speed-card voice-char-card" data-char="male" onclick="window.setVoiceCharacter('male')">
+                <div class="speed-title">👨 Laki-laki</div>
+                <div class="speed-desc">Dewasa / Berat</div>
+            </div>
+            <div class="speed-card voice-char-card" data-char="child" onclick="window.setVoiceCharacter('child')">
+                <div class="speed-title">🧒 Anak Kecil</div>
+                <div class="speed-desc">Ceria / Tinggi</div>
+            </div>
         </div>
     </div>
 
@@ -2564,7 +2568,11 @@
             const saved = JSON.parse(safeStorage.getItem('hpp_custom_products') || '[]');
             if (Array.isArray(saved)) {
                 saved.forEach(item => {
-                    if (item && item.name && item.prices && !hppProducts.some(p => p.name.toLowerCase() === item.name.toLowerCase())) {
+                    if (!item || !item.name || !item.prices) return;
+                    const existingIdx = hppProducts.findIndex(p => p.name.toLowerCase() === item.name.toLowerCase());
+                    if (existingIdx >= 0) {
+                        hppProducts[existingIdx].prices = { ...hppProducts[existingIdx].prices, ...item.prices };
+                    } else {
                         hppProducts.push(item);
                     }
                 });
@@ -2598,6 +2606,9 @@
 
         const sizeEl = document.getElementById('hpp-size-select');
         const modalEl = document.getElementById('hpp-modal-display');
+        const manualHppEl = document.getElementById('hpp-manual-input');
+        const manualBadgeEl = document.getElementById('hpp-manual-badge');
+        const manualResetBtn = document.getElementById('hpp-manual-reset-btn');
         const pembagiEl = document.getElementById('hpp-pembagi-input');
         const divLabelEl = document.getElementById('hpp-div-label');
         const hpp40El = document.getElementById('hpp-40-display');
@@ -2630,7 +2641,7 @@
 
         const getSelectedProductsSummary = () => {
             const selected = [];
-            let totalHpp = 0;
+            let autoHpp = 0;
             const sz = sizeEl ? sizeEl.value : 'S';
             prodSlots.forEach(slot => {
                 if (!slot.input) return;
@@ -2640,10 +2651,20 @@
                 const p = hppProducts.find(x => x.name.toLowerCase() === val.toLowerCase());
                 if (p) {
                     selected.push(p.name);
-                    totalHpp += Number(p.prices?.[sz] || 0);
+                    autoHpp += Number(p.prices?.[sz] || 0);
                 }
             });
-            return { selected, totalHpp };
+            const manualVal = manualHppEl && manualHppEl.value.trim() !== '' ? parseFloat(manualHppEl.value) : NaN;
+            const isManual = !isNaN(manualVal) && manualVal >= 0;
+            const totalHpp = isManual ? manualVal : autoHpp;
+            if (manualBadgeEl) {
+                manualBadgeEl.textContent = isManual ? 'Mode Manual Aktif' : 'Otomatis dari produk & size';
+                manualBadgeEl.style.color = isManual ? '#fbbf24' : '#93c5fd';
+            }
+            if (manualResetBtn) {
+                manualResetBtn.style.display = isManual ? 'inline-block' : 'none';
+            }
+            return { selected, totalHpp, isManual };
         };
 
         const calcKonversi = () => {
@@ -2807,6 +2828,14 @@
         });
 
         if (sizeEl) sizeEl.addEventListener('change', updateAll);
+        if (manualHppEl) manualHppEl.addEventListener('input', updateAll);
+        if (manualResetBtn) {
+            manualResetBtn.addEventListener('click', () => {
+                if (manualHppEl) manualHppEl.value = '';
+                updateAll();
+                showHppToast('HPP kembali ke otomatis');
+            });
+        }
         if (hargaPajangEl) hargaPajangEl.addEventListener('input', calcResult);
         if (persenEl) persenEl.addEventListener('input', calcResult);
         if (penguranganEl) penguranganEl.addEventListener('input', calcResult);
@@ -2839,6 +2868,7 @@
             resetBtn.addEventListener('click', () => {
                 if (prodSlots[1].input) prodSlots[1].input.value = '';
                 if (prodSlots[2].input) prodSlots[2].input.value = '';
+                if (manualHppEl) manualHppEl.value = '';
                 if (diskonKonvEl) diskonKonvEl.value = '';
                 if (hargaPajangEl) hargaPajangEl.value = '';
                 if (persenEl) persenEl.value = '';
@@ -2880,6 +2910,59 @@
                 showHppToast(`Produk "${item.name}" ditambahkan`);
             });
         }
+
+        // --- MODAL KELOLA / EDIT HARGA HPP PER SIZE ---
+        const manageOverlay = document.getElementById('hpp-manage-overlay');
+        const manageList = document.getElementById('hpp-manage-list');
+        const manageSearch = document.getElementById('hpp-manage-search');
+        const hppSizes = ['S', 'M', 'L', 'XL', '2XL', '3XL'];
+
+        window.openHppManagePrices = () => {
+            if (!manageOverlay) return;
+            if (manageSearch) manageSearch.value = '';
+            window.renderHppManageList();
+            manageOverlay.style.display = 'flex';
+        };
+        window.closeHppManagePrices = () => {
+            if (manageOverlay) manageOverlay.style.display = 'none';
+        };
+        if (manageOverlay) manageOverlay.addEventListener('click', (e) => { if (e.target === manageOverlay) window.closeHppManagePrices(); });
+
+        window.renderHppManageList = () => {
+            if (!manageList) return;
+            const q = (manageSearch ? manageSearch.value : '').trim().toLowerCase();
+            let html = '';
+            hppProducts.forEach((p, idx) => {
+                if (q && !p.name.toLowerCase().includes(q)) return;
+                html += `<div class="hpp-manage-item" data-idx="${idx}" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:12px;">
+                    <div style="font-weight:800; font-size:13px; color:#fff; margin-bottom:8px;">${p.name}</div>
+                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+                        ${hppSizes.map(sz => `
+                            <div>
+                                <span style="font-size:10px; color:var(--text-dim); font-weight:700;">${sz}</span>
+                                <input type="number" min="0" step="any" class="hpp-edit-input" data-idx="${idx}" data-size="${sz}" value="${Number(p.prices?.[sz] || 0)}" style="padding:7px 8px; font-size:12px; border-radius:8px; margin-top:2px;">
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            });
+            manageList.innerHTML = html || '<div style="text-align:center; padding:20px; color:var(--text-dim); font-size:13px;">Produk tidak ditemukan.</div>';
+        };
+
+        window.saveAllHppPrices = () => {
+            const inputs = document.querySelectorAll('.hpp-edit-input');
+            inputs.forEach(inp => {
+                const idx = parseInt(inp.getAttribute('data-idx'), 10);
+                const sz = inp.getAttribute('data-size');
+                if (!isNaN(idx) && hppProducts[idx] && sz) {
+                    hppProducts[idx].prices[sz] = Math.max(0, parseFloat(inp.value) || 0);
+                }
+            });
+            safeStorage.setItem('hpp_custom_products', JSON.stringify(hppProducts));
+            updateAll();
+            window.closeHppManagePrices();
+            showHppToast('Semua harga HPP berhasil disimpan');
+        };
     })();
 
     window.onload = async () => {
