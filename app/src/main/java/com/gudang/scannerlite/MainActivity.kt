@@ -31,6 +31,11 @@ class MainActivity : AppCompatActivity() {
     private external fun nativeDetectCourier(resi: String): String
     private external fun nativeValidateResi(resi: String): String
     private external fun nativeVerifyAdmin(password: String): Boolean
+    private external fun nativeThermalStartSession()
+    private external fun nativeThermalRecordScan()
+    private external fun nativeThermalGetTargetFps(): Int
+    private external fun nativeThermalGetStatus(): String
+    private external fun nativeThermalStopSession()
 
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
@@ -246,6 +251,32 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun verifyAdminNative(password: String): Boolean {
             return nativeVerifyAdmin(password)
+        }
+
+        // --- Jembatan Thermal Guard (Anti Panas & Hemat Baterai) ---
+        @JavascriptInterface
+        fun thermalStartSession() {
+            nativeThermalStartSession()
+        }
+
+        @JavascriptInterface
+        fun thermalRecordScan() {
+            nativeThermalRecordScan()
+        }
+
+        @JavascriptInterface
+        fun thermalGetTargetFps(): Int {
+            return nativeThermalGetTargetFps()
+        }
+
+        @JavascriptInterface
+        fun thermalGetStatus(): String {
+            return nativeThermalGetStatus()
+        }
+
+        @JavascriptInterface
+        fun thermalStopSession() {
+            nativeThermalStopSession()
         }
     }
 
