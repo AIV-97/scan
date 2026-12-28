@@ -2,12 +2,22 @@
 #include <string>
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 
 // Helper untuk mengubah string menjadi huruf kapital
 static std::string toUpper(std::string s) {
     std::transform(s.begin(), s.end(), s.begin(),
                    [](unsigned char c) { return std::toupper(c); });
     return s;
+}
+
+// --- VARIABEL THERMAL GUARD (ANTI PANAS & HEMAT BATERAI) ---
+static long long sessionStartMs = 0;
+static int consecutiveScans = 0;
+
+static long long nowMs() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
 extern "C" {
@@ -28,7 +38,8 @@ Java_com_gudang_scannerlite_MainActivity_nativeDetectCourier(
         return env->NewStringUTF("J&T");
     }
     if (r.rfind("SPX", 0) == 0) return env->NewStringUTF("ShopeeXpress");
-    if (r.rfind("LX", 0) == 0 || r.rfind("LZ", 0) == 0 ||
+    if (r.rfind("JZ", 0) == 0 || r.rfind("JNAP", 0) == 0 || r.rfind("LXAD", 0) == 0 ||
+        r.rfind("LX", 0) == 0 || r.rfind("LZ", 0) == 0 ||
         r.rfind("LJ", 0) == 0 || r.rfind("LEX", 0) == 0) {
         return env->NewStringUTF("Lazada");
     }
@@ -36,7 +47,6 @@ Java_com_gudang_scannerlite_MainActivity_nativeDetectCourier(
 }
 
 // 2. Validasi panjang & format resi di level Native C++
-// Mengembalikan "OK" jika valid, atau pesan error jika tidak valid
 JNIEXPORT jstring JNICALL
 Java_com_gudang_scannerlite_MainActivity_nativeValidateResi(
         JNIEnv* env,
@@ -57,7 +67,8 @@ Java_com_gudang_scannerlite_MainActivity_nativeValidateResi(
         std::string msg = "Resi J&T harus 12 karakter (Saat ini: " + std::to_string(r.length()) + ").";
         return env->NewStringUTF(msg.c_str());
     }
-    if ((r.rfind("LX", 0) == 0 || r.rfind("LZ", 0) == 0 ||
+    if ((r.rfind("JZ", 0) == 0 || r.rfind("JNAP", 0) == 0 || r.rfind("LXAD", 0) == 0 ||
+         r.rfind("LX", 0) == 0 || r.rfind("LZ", 0) == 0 ||
          r.rfind("LJ", 0) == 0 || r.rfind("LEX", 0) == 0) && r.length() < 12) {
         return env->NewStringUTF("Resi Lazada terlalu pendek.");
     }
@@ -65,7 +76,7 @@ Java_com_gudang_scannerlite_MainActivity_nativeValidateResi(
     return env->NewStringUTF("OK");
 }
 
-// 3. Verifikasi password admin di dalam binary .so (lebih aman dari inspect HTML)
+// 3. Verifikasi password admin di dalam binary .so
 JNIEXPORT jboolean JNICALL
 Java_com_gudang_scannerlite_MainActivity_nativeVerifyAdmin(
         JNIEnv* env,
@@ -76,8 +87,48 @@ Java_com_gudang_scannerlite_MainActivity_nativeVerifyAdmin(
     std::string input(raw);
     env->ReleaseStringUTFChars(passJStr, raw);
 
-    // Anda bisa mengganti password atau menambahkan enkripsi sederhana di sini
     return (input == "admin123") ? JNI_TRUE : JNI_FALSE;
+}
+
+// 4. Thermal Guard: Mulai sesi kamera
+JNIEXPORT void JNICALL
+Java_com_gudang_scannerlite_MainActivity_nativeThermalStartSession(JNIEnv*, jobject) {
+    sessionStartMs = nowMs();
+    consecutiveScans = 0;
+}
+
+// 5. Thermal Guard: Catat setiap scan berhasil
+JNIEXPORT void JNICALL
+Java_com_gudang_scannerlite_MainActivity_nativeThermalRecordScan(JNIEnv*, jobject) {
+    consecutiveScans++;
+}
+
+// 6. Thermal Guard: Hitung FPS ideal kamera (12 -> 8 -> 5 FPS)
+JNIEXPORT jint JNICALL
+Java_com_gudang_scannerlite_MainActivity_nativeThermalGetTargetFps(JNIEnv*, jobject) {
+    if (sessionStartMs == 0) return 12;
+    long long elapsedSec = (nowMs() - sessionStartMs) / 1000;
+
+    if (elapsedSec < 120 && consecutiveScans < 40) return 12; // Normal
+    if (elapsedSec < 300 && consecutiveScans < 100) return 8; // Hemat
+    return 5; // Dingin (hemat baterai maksimal)
+}
+
+// 7. Thermal Guard: Status mode thermal
+JNIEXPORT jstring JNICALL
+Java_com_gudang_scannerlite_MainActivity_nativeThermalGetStatus(JNIEnv* env, jobject) {
+    long long elapsedSec = sessionStartMs == 0 ? 0 : (nowMs() - sessionStartMs) / 1000;
+    std::string status = (elapsedSec < 120 && consecutiveScans < 40) ? "NORMAL"
+                       : (elapsedSec < 300 && consecutiveScans < 100) ? "HEMAT"
+                       : "DINGIN";
+    return env->NewStringUTF(status.c_str());
+}
+
+// 8. Thermal Guard: Reset saat kamera ditutup
+JNIEXPORT void JNICALL
+Java_com_gudang_scannerlite_MainActivity_nativeThermalStopSession(JNIEnv*, jobject) {
+    sessionStartMs = 0;
+    consecutiveScans = 0;
 }
 
 }
