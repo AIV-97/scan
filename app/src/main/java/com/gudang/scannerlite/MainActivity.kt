@@ -102,6 +102,11 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(AndroidAudioBridge(this), "AndroidNative")
         webView.webViewClient = WebViewClient()
 
+        // Minta izin kamera sejak awal saat aplikasi dibuka di HP agar WebView langsung siap
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestCameraPermission.launch(Manifest.permission.CAMERA)
+        }
+
         // Menangani izin kamera & pemilih file (Galeri / CSV) dari index.html
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
@@ -112,6 +117,7 @@ class MainActivity : AppCompatActivity() {
                     ) == PackageManager.PERMISSION_GRANTED
 
                     if (isCameraGranted) {
+                        // Berikan izin video capture secara eksplisit untuk kamera HP di WebView
                         request.grant(request.resources)
                     } else {
                         pendingPermissionRequest = request
