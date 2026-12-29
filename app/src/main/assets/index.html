@@ -2541,8 +2541,18 @@
         if (!scanInput) return;
         let v = scanInput.value.trim().replace(/\s+/g, ''); if (!v) return;
         const vUpper = v.toUpperCase();
-        if (cancelledResi.includes(vUpper)) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${v})! JANGAN DIKIRIM!`); return; }
-        const kurir = getKurir(v); const toko = (storeSelect ? storeSelect.value : '').trim();
+
+        // Pengaman ganda anti-double scan (mencegah resi sama masuk 2x dalam 2 detik)
+        const now = Date.now();
+        if (window._lastScanResi === vUpper && (now - (window._lastScanTime || 0)) < 2000) {
+            scanInput.value = '';
+            return;
+        }
+        window._lastScanResi = vUpper;
+        window._lastScanTime = now;
+
+        if (cancelledResi.includes(vUpper)) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${vUpper})! JANGAN DIKIRIM!`); return; }
+        const kurir = getKurir(vUpper); const toko = (storeSelect ? storeSelect.value : '').trim();
         const tokoUpper = toko.toUpperCase();
         if (kurir === 'Other') { triggerScanFeedback('error'); scanInput.value = ''; return; }
 
@@ -2550,11 +2560,11 @@
         const resiPlatform = getResiPlatform(vUpper);
         let mismatchMsg = '';
         if (resiPlatform === 'TIKTOK' && (tokoUpper.startsWith('SHOPEE') || tokoUpper.startsWith('LAZADA'))) {
-            mismatchMsg = `Resi TIKTOK (${v}) tidak boleh masuk ke toko ${toko}!`;
+            mismatchMsg = `Resi TIKTOK (${vUpper}) tidak boleh masuk ke toko ${toko}!`;
         } else if (resiPlatform === 'SHOPEE' && (tokoUpper.startsWith('TIKTOK') || tokoUpper.startsWith('LAZADA'))) {
-            mismatchMsg = `Resi SHOPEE (${v}) tidak boleh masuk ke toko ${toko}!`;
+            mismatchMsg = `Resi SHOPEE (${vUpper}) tidak boleh masuk ke toko ${toko}!`;
         } else if (resiPlatform === 'LAZADA' && (tokoUpper.startsWith('TIKTOK') || tokoUpper.startsWith('SHOPEE'))) {
-            mismatchMsg = `Resi LAZADA (${v}) tidak boleh masuk ke toko ${toko}!`;
+            mismatchMsg = `Resi LAZADA (${vUpper}) tidak boleh masuk ke toko ${toko}!`;
         }
         if (mismatchMsg) {
             // Gunakan nada peringatan khusus & suara yang berbeda untuk salah masuk toko
@@ -2570,10 +2580,17 @@
             return;
         }
 
-        if (data.find(i => i.resi === v)) { triggerScanFeedback('duplicate'); scanInput.value = ''; return; }
+        // Cek duplikat secara ketat (abaikan huruf besar/kecil & spasi)
+        const isDuplicate = data.some(i => String(i.resi || '').trim().replace(/\s+/g, '').toUpperCase() === vUpper);
+        if (isDuplicate) {
+            triggerScanFeedback('duplicate');
+            scanInput.value = '';
+            return;
+        }
+
         const timestamp = Date.now();
         const jam = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
-        const newItem = { id: timestamp.toString() + Math.random().toString(36).substr(2, 6), jam, resi: v, kurir, toko, timestamp };
+        const newItem = { id: timestamp.toString() + Math.random().toString(36).substr(2, 6), jam, resi: vUpper, kurir, toko, timestamp };
         data.unshift(newItem); safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
         if (supabaseClient) supabaseClient.from('gudang_data').insert([newItem]).then(() => {});
         triggerScanFeedback('success'); scanInput.value = '';
