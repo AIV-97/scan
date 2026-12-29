@@ -1,539 +1,442 @@
-package com.fraschze97.fras31eq
+package com.gudang.scannerlite
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.ServiceConnection
 import android.content.pm.PackageManager
-import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.os.IBinder
-import android.view.ViewGroup
-import android.webkit.JavascriptInterface
-import android.webkit.PermissionRequest
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.FrameLayout
+import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.webkit.*
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
+    // Memuat library native libscannercore.so saat aplikasi dijalankan
     companion object {
-        private const val GITHUB_API_LATEST_RELEASE =
-            "https://api.github.com/repos/AIV-97/kt/releases/latest"
+        init {
+            System.loadLibrary("scannercore")
+        }
     }
+
+    // Deklarasi fungsi native C++ dari libscannercore.so
+    private external fun nativeDetectCourier(resi: String): String
+    private external fun nativeValidateResi(resi: String): String
+    private external fun nativeVerifyAdmin(password: String): Boolean
+    private external fun nativeThermalStartSession()
+    private external fun nativeThermalRecordScan()
+    private external fun nativeThermalGetTargetFps(): Int
+    private external fun nativeThermalGetStatus(): String
+    private external fun nativeThermalStopSession()
 
     private lateinit var webView: WebView
+    private var tts: TextToSpeech? = null
+    private var toneGen: ToneGenerator? = null
+    private var pendingPermissionRequest: PermissionRequest? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
-    private var dspService: FrasDspService? = null
-    private var isServiceBound = false
-    private var downloadedApkFile: File? = null
 
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            val localBinder = binder as? FrasDspService.LocalBinder
-            dspService = localBinder?.getService()
-            isServiceBound = true
-            dspService?.setRtaListener { fftJson ->
-                runOnUiThread {
-                    if (::webView.isInitialized) {
-                        webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($fftJson);}", null)
-                    }
-                }
-            }
-            dspService?.initGlobalVisualizer()
-            val isNativeSo = dspService?.isNativeSoLoaded() == true
-            val appVer = getInstalledAppVersion()
-            runOnUiThread {
-                if (::webView.isInitialized) {
-                    webView.evaluateJavascript(
-                        "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}if(window.onNativeEngineStatus){window.onNativeEngineStatus($isNativeSo);}if(window.setInstalledAppVersion){window.setInstalledAppVersion('$appVer');}",
-                        null
-                    )
-                }
-            }
-        }
+    private var updateFileName: String = "Scanner-Gudang-Lite-Update.apk"
 
-        override fun onServiceDisconnected(name: ComponentName?) {
-            dspService?.setRtaListener(null)
-            dspService = null
-            isServiceBound = false
+    private val requestCameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            pendingPermissionRequest?.grant(pendingPermissionRequest?.resources)
+        } else {
+            pendingPermissionRequest?.deny()
         }
+        pendingPermissionRequest = null
     }
+
+    private val requestNotificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val data = result.data
-        val results: Array<Uri>? = if (result.resultCode == RESULT_OK && data != null) {
-            data.data?.let { arrayOf(it) }
-        } else {
-            null
-        }
+        if (filePathCallback == null) return@registerForActivityResult
+        val results: Array<Uri>? = WebChromeClient.FileChooserParams.parseResult(
+            result.resultCode,
+            result.data
+        )
         filePathCallback?.onReceiveValue(results)
         filePathCallback = null
     }
 
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        startAndBindDspServiceSafely()
-        if (permissions[Manifest.permission.RECORD_AUDIO] == true) {
-            dspService?.initGlobalVisualizer()
-        }
-    }
-
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
-        val darkBarStyle = SystemBarStyle.dark(Color.parseColor("#060811"))
-        enableEdgeToEdge(
-            statusBarStyle = darkBarStyle,
-            navigationBarStyle = darkBarStyle
-        )
         super.onCreate(savedInstanceState)
 
+        // Pastikan tombol volume HP mengontrol volume Media/Suara Aplikasi
+        volumeControlStream = AudioManager.STREAM_MUSIC
+
+        // Inisialisasi ToneGenerator pada STREAM_MUSIC mengikuti volume HP/Bluetooth
+        toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+
+        // Inisialisasi Text-To-Speech Bahasa Indonesia
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale("id", "ID")
+                tts?.setSpeechRate(1.05f)
+                tts?.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+            }
+        }
+
+        webView = WebView(this)
+        setContentView(webView)
+
+        @Suppress("DEPRECATION")
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = true
+            allowContentAccess = true
+            mediaPlaybackRequiresUserGesture = false
+        }
+
+        // Hubungkan jembatan Kotlin + C++ (.so) ke JavaScript sebagai window.AndroidNative
+        webView.addJavascriptInterface(AndroidAudioBridge(this), "AndroidNative")
+        webView.webViewClient = WebViewClient()
+
+        // Minta izin kamera sejak awal saat aplikasi dibuka di HP agar WebView langsung siap
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestCameraPermission.launch(Manifest.permission.CAMERA)
+        }
+
+        // Minta izin notifikasi di Android 13+ agar pengaturan notifikasi tidak terkunci
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        // Menangani izin kamera & pemilih file (Galeri / CSV) dari index.html
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    val isCameraGranted = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.CAMERA
+                    ) == PackageManager.PERMISSION_GRANTED
+
+                    if (isCameraGranted) {
+                        request.grant(request.resources)
+                    } else {
+                        pendingPermissionRequest = request
+                        requestCameraPermission.launch(Manifest.permission.CAMERA)
+                    }
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                super.onPermissionRequestCanceled(request)
+                if (pendingPermissionRequest == request) {
+                    pendingPermissionRequest = null
+                }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+
+                return try {
+                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (e: Exception) {
+                    this@MainActivity.filePathCallback = null
+                    false
+                }
+            }
+        }
+
+        // Muat file index.html bawaan dari folder assets
+        webView.loadUrl("file:///android_asset/index.html")
+
+        // Tombol Back HP kembali ke halaman sebelumnya di WebView, bukan langsung keluar aplikasi
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (::webView.isInitialized && webView.canGoBack()) {
+                if (webView.canGoBack()) {
                     webView.goBack()
                 } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                    finish()
                 }
             }
         })
+    }
 
-        try {
-            val rootContainer = FrameLayout(this).apply {
-                setBackgroundColor(Color.parseColor("#060811"))
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            }
+    // Class Jembatan untuk Suara Voice, Beep, Browser, In-App Update & Native C++
+    inner class AndroidAudioBridge(private val context: Context) {
 
-            ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
-                WindowInsetsCompat.CONSUMED
-            }
-
-            webView = WebView(this).apply {
-                setBackgroundColor(Color.parseColor("#060811"))
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-            }
-            rootContainer.addView(webView)
-            setContentView(rootContainer)
-
-            webView.settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                allowFileAccess = true
-                allowContentAccess = true
-                mediaPlaybackRequiresUserGesture = false
-                cacheMode = WebSettings.LOAD_DEFAULT
-                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-            }
-
-            webView.webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-                    val url = request?.url ?: return null
-                    if (url.host == "fras31eq.studio.app" && url.path?.endsWith(".mp3", ignoreCase = true) == true) {
-                        val fileName = url.lastPathSegment ?: "audio.mp3"
-                        val assetFileName = try {
-                            assets.open(fileName).close()
-                            fileName
-                        } catch (_: Exception) {
-                            assets.list("")?.firstOrNull { it.endsWith(".mp3", ignoreCase = true) }
-                        } ?: return null
-
-                        return try {
-                            val assetBytes = assets.open(assetFileName).use { it.readBytes() }
-                            val totalLength = assetBytes.size
-                            val rangeHeader = request.requestHeaders?.entries
-                                ?.firstOrNull { it.key.equals("Range", ignoreCase = true) }
-                                ?.value
-
-                            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
-                                val parts = rangeHeader.removePrefix("bytes=").split("-")
-                                val start = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, totalLength - 1) ?: 0
-                                val end = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(start, totalLength - 1) ?: (totalLength - 1)
-                                val chunkLength = end - start + 1
-                                val slice = assetBytes.copyOfRange(start, end + 1)
-
-                                val headers = mapOf(
-                                    "Accept-Ranges" to "bytes",
-                                    "Content-Length" to chunkLength.toString(),
-                                    "Content-Range" to "bytes $start-$end/$totalLength"
-                                )
-                                WebResourceResponse(
-                                    "audio/mpeg",
-                                    "UTF-8",
-                                    206,
-                                    "Partial Content",
-                                    headers,
-                                    slice.inputStream()
-                                )
-                            } else {
-                                val headers = mapOf(
-                                    "Accept-Ranges" to "bytes",
-                                    "Content-Length" to totalLength.toString()
-                                )
-                                WebResourceResponse(
-                                    "audio/mpeg",
-                                    "UTF-8",
-                                    200,
-                                    "OK",
-                                    headers,
-                                    assetBytes.inputStream()
-                                )
-                            }
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                    return super.shouldInterceptRequest(view, request)
+        @JavascriptInterface
+        fun speak(text: String) {
+            runOnUiThread {
+                val params = Bundle().apply {
+                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
                 }
+                tts?.setPitch(1.0f)
+                tts?.setSpeechRate(1.05f)
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "gudang_tts")
+            }
+        }
 
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val url = request?.url?.toString() ?: return false
-                    if (url.startsWith("https://t.me") || url.startsWith("https://www.tiktok.com")) {
+        @JavascriptInterface
+        fun speakWithStyle(text: String, pitch: Float, rate: Float) {
+            runOnUiThread {
+                val params = Bundle().apply {
+                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+                }
+                tts?.setPitch(pitch.coerceIn(0.5f, 2.0f))
+                tts?.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "gudang_tts")
+            }
+        }
+
+        @JavascriptInterface
+        fun beepSuccess() {
+            runOnUiThread {
+                toneGen?.startTone(ToneGenerator.TONE_PROP_ACK, 180)
+            }
+        }
+
+        @JavascriptInterface
+        fun beepError() {
+            runOnUiThread {
+                toneGen?.startTone(ToneGenerator.TONE_SUP_ERROR, 400)
+            }
+        }
+
+        @JavascriptInterface
+        fun beepWarning() {
+            runOnUiThread {
+                toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP2, 300)
+            }
+        }
+
+        // --- Jembatan untuk membuka link download APK / Browser eksternal ---
+        @JavascriptInterface
+        fun openBrowser(url: String) {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+
+        // --- Jembatan In-App Update: Unduh langsung (cepat + progres %) & Install otomatis ---
+        @JavascriptInterface
+        fun downloadAndInstallApk(url: String) {
+            runOnUiThread {
+                try {
+                    // Cek izin "Install dari sumber tidak dikenal" (Android 8+)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Izinkan pemasangan aplikasi, lalu tekan Unduh kembali.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        val permIntent = Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName")
+                        )
+                        startActivity(permIntent)
+                        return@runOnUiThread
+                    }
+
+                    Toast.makeText(this@MainActivity, "Memulai unduhan update...", Toast.LENGTH_SHORT).show()
+
+                    Thread {
+                        var connection: HttpURLConnection? = null
                         try {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        } catch (_: Exception) {
-                        }
-                        return true
-                    }
-                    return false
-                }
-            }
+                            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                            val targetFile = File(dir, updateFileName)
+                            if (targetFile.exists()) targetFile.delete()
 
-            webView.webChromeClient = object : WebChromeClient() {
-                override fun onPermissionRequest(request: PermissionRequest?) {
-                    runOnUiThread {
-                        request?.grant(request.resources)
-                    }
-                }
+                            var currentUrl = url
+                            var redirects = 0
+                            while (redirects < 10) {
+                                val u = URL(currentUrl)
+                                connection = (u.openConnection() as HttpURLConnection).apply {
+                                    connectTimeout = 15000
+                                    readTimeout = 30000
+                                    instanceFollowRedirects = true
+                                    setRequestProperty("User-Agent", "ScannerGudangLite-Android")
+                                }
+                                connection.connect()
+                                val code = connection.responseCode
+                                if (code in 300..399) {
+                                    val loc = connection.getHeaderField("Location") ?: break
+                                    connection.disconnect()
+                                    currentUrl = loc
+                                    redirects++
+                                } else {
+                                    break
+                                }
+                            }
 
-                override fun onShowFileChooser(
-                    webView: WebView?,
-                    filePathCallback: ValueCallback<Array<Uri>>?,
-                    fileChooserParams: FileChooserParams?
-                ): Boolean {
-                    this@MainActivity.filePathCallback?.onReceiveValue(null)
-                    this@MainActivity.filePathCallback = filePathCallback
+                            val totalSize = connection?.contentLength ?: -1
+                            val input = connection?.inputStream ?: throw Exception("Gagal terhubung ke server.")
+                            val output = FileOutputStream(targetFile)
 
-                    val acceptTypes = fileChooserParams?.acceptTypes ?: emptyArray()
-                    val isImagePicker = acceptTypes.any { it.contains("image", ignoreCase = true) }
-
-                    val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = if (isImagePicker) "image/*" else "audio/*"
-                    }
-                    val chooserTitle = if (isImagePicker) "Pilih Wallpaper dari Galeri" else "Pilih File Audio"
-                    fileChooserLauncher.launch(Intent.createChooser(intent, chooserTitle))
-                    return true
-                }
-            }
-
-            webView.addJavascriptInterface(AndroidDspBridge(), "AndroidDSP")
-            val htmlContent = assets.open("index.html").bufferedReader().use { it.readText() }
-            webView.loadDataWithBaseURL("https://fras31eq.studio.app/", htmlContent, "text/html", "UTF-8", null)
-        } catch (e: Exception) {
-            Toast.makeText(this, "WebView Error: ${e.message}", Toast.LENGTH_LONG).show()
-        }
-
-        requestRequiredPermissions()
-    }
-
-    private fun getInstalledAppVersion(): String {
-        return try {
-            val pInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0)
-            }
-            val raw = pInfo.versionName ?: "3.2.0"
-            if (raw.startsWith("v", ignoreCase = true)) raw else "v$raw"
-        } catch (_: Exception) {
-            "v3.2.0"
-        }
-    }
-
-    private fun startAndBindDspServiceSafely() {
-        try {
-            val serviceIntent = Intent(this, FrasDspService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(serviceIntent)
-            } else {
-                startService(serviceIntent)
-            }
-            if (!isServiceBound) {
-                bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
-            }
-        } catch (_: Exception) {
-            try {
-                val serviceIntent = Intent(this, FrasDspService::class.java)
-                if (!isServiceBound) {
-                    bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
-                }
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    private fun requestRequiredPermissions() {
-        val needed = mutableListOf<String>()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_MEDIA_AUDIO)
-            }
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        }
-
-        if (needed.isNotEmpty()) {
-            permissionLauncher.launch(needed.toTypedArray())
-        } else {
-            startAndBindDspServiceSafely()
-            dspService?.initGlobalVisualizer()
-        }
-    }
-
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        val lParts = latest.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-        val cParts = current.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-        val maxLen = maxOf(lParts.size, cParts.size)
-        for (i in 0 until maxLen) {
-            val l = lParts.getOrElse(i) { 0 }
-            val c = cParts.getOrElse(i) { 0 }
-            if (l > c) return true
-            if (l < c) return false
-        }
-        return false
-    }
-
-    inner class AndroidDspBridge {
-        @JavascriptInterface
-        fun isNativeCxxLoaded(): Boolean {
-            return NativeDspEngine.isLoaded
-        }
-
-        @JavascriptInterface
-        fun getAppVersion(): String {
-            return getInstalledAppVersion()
-        }
-
-        @JavascriptInterface
-        fun syncGlobalDsp(
-            enabled: Boolean,
-            limiter: Boolean,
-            masterDb: Float,
-            clarity: Int,
-            bass: Int,
-            width: Int,
-            ampDriveDb: Float,
-            tubeWarmth: Int,
-            compThresholdDb: Float,
-            compRatio: Float,
-            compMakeupDb: Float,
-            bandsJson: String
-        ) {
-            try {
-                val jsonArray = JSONArray(bandsJson)
-                val bands = FloatArray(31) { idx ->
-                    if (idx < jsonArray.length()) jsonArray.getDouble(idx).toFloat() else 0f
-                }
-                runOnUiThread {
-                    dspService?.updateAllFromJs(
-                        enabled = enabled,
-                        limiter = limiter,
-                        masterDb = masterDb,
-                        clarity = clarity,
-                        bass = bass,
-                        width = width,
-                        ampDriveDb = ampDriveDb,
-                        tubeWarmth = tubeWarmth,
-                        compThresholdDb = compThresholdDb,
-                        compRatio = compRatio,
-                        compMakeupDb = compMakeupDb,
-                        bands = bands
-                    )
-                }
-            } catch (_: Exception) {
-            }
-        }
-
-        @JavascriptInterface
-        fun checkForUpdate(currentVersion: String) {
-            Thread {
-                try {
-                    val conn = URL(GITHUB_API_LATEST_RELEASE).openConnection() as HttpURLConnection
-                    conn.requestMethod = "GET"
-                    conn.setRequestProperty("User-Agent", "Fras-31EQ-Android-App")
-                    conn.connectTimeout = 8000
-                    conn.readTimeout = 8000
-
-                    val response = conn.inputStream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(response)
-                    val latestTag = json.getString("tag_name")
-                    val assets = json.getJSONArray("assets")
-
-                    var apkUrl = ""
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        if (asset.getString("name").endsWith(".apk", ignoreCase = true)) {
-                            apkUrl = asset.getString("browser_download_url")
-                            break
-                        }
-                    }
-
-                    val hasUpdate = isNewerVersion(latestTag, currentVersion) && apkUrl.isNotEmpty()
-                    runOnUiThread {
-                        if (::webView.isInitialized) {
-                            webView.evaluateJavascript(
-                                "window.onUpdateCheckResult($hasUpdate, '$latestTag', '$apkUrl')",
-                                null
-                            )
-                        }
-                    }
-                } catch (_: Exception) {
-                    runOnUiThread {
-                        if (::webView.isInitialized) {
-                            webView.evaluateJavascript(
-                                "window.onUpdateCheckResult(false, '$currentVersion', '')",
-                                null
-                            )
-                        }
-                    }
-                }
-            }.start()
-        }
-
-        @JavascriptInterface
-        fun downloadUpdate(apkUrl: String) {
-            if (apkUrl.isBlank()) return
-            Thread {
-                try {
-                    val conn = URL(apkUrl).openConnection() as HttpURLConnection
-                    conn.requestMethod = "GET"
-                    conn.setRequestProperty("User-Agent", "Fras-31EQ-Android-App")
-                    conn.instanceFollowRedirects = true
-                    conn.connectTimeout = 15000
-                    conn.readTimeout = 30000
-
-                    val totalBytes = conn.contentLength.toLong().coerceAtLeast(1L)
-                    val outDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
-                    val outFile = File(outDir, "Fras-31EQ-update.apk")
-
-                    conn.inputStream.use { input ->
-                        FileOutputStream(outFile).use { output ->
                             val buffer = ByteArray(8192)
-                            var bytesRead: Int
-                            var downloadedBytes = 0L
-                            var lastPct = -1
+                            var downloaded = 0L
+                            var lastPercent = -1
+                            var count: Int
 
-                            while (input.read(buffer).also { bytesRead = it } != -1) {
-                                output.write(buffer, 0, bytesRead)
-                                downloadedBytes += bytesRead
-                                val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                                if (pct != lastPct) {
-                                    lastPct = pct
-                                    runOnUiThread {
-                                        if (::webView.isInitialized) {
-                                            webView.evaluateJavascript("window.onUpdateDownloadProgress($pct)", null)
+                            while (input.read(buffer).also { count = it } != -1) {
+                                downloaded += count
+                                output.write(buffer, 0, count)
+                                if (totalSize > 0) {
+                                    val percent = ((downloaded * 100) / totalSize).toInt()
+                                    if (percent != lastPercent && (percent % 5 == 0 || percent == 100)) {
+                                        lastPercent = percent
+                                        runOnUiThread {
+                                            webView.evaluateJavascript(
+                                                "if(window.onUpdateProgress) window.onUpdateProgress($percent);",
+                                                null
+                                            )
                                         }
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    downloadedApkFile = outFile
-                    runOnUiThread {
-                        if (::webView.isInitialized) {
-                            webView.evaluateJavascript("window.onUpdateDownloadProgress(100)", null)
+                            output.flush()
+                            output.close()
+                            input.close()
+
+                            runOnUiThread {
+                                webView.evaluateJavascript(
+                                    "if(window.onUpdateProgress) window.onUpdateProgress(100);",
+                                    null
+                                )
+                                installDownloadedApk(targetFile)
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Gagal mengunduh: ${e.message}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                webView.evaluateJavascript(
+                                    "if(window.onUpdateError) window.onUpdateError();",
+                                    null
+                                )
+                            }
+                        } finally {
+                            connection?.disconnect()
                         }
-                    }
+                    }.start()
                 } catch (e: Exception) {
-                    runOnUiThread {
-                        Toast.makeText(this@MainActivity, "Gagal mengunduh update: ${e.message}", Toast.LENGTH_LONG).show()
-                    }
+                    Toast.makeText(this@MainActivity, "Gagal memulai unduhan: ${e.message}", Toast.LENGTH_LONG).show()
                 }
-            }.start()
+            }
+        }
+
+        // --- Jembatan ke fungsi C++ (.so) ---
+        @JavascriptInterface
+        fun detectCourierNative(resi: String): String {
+            return nativeDetectCourier(resi)
         }
 
         @JavascriptInterface
-        fun installDownloadedUpdate() {
-            val apkFile = downloadedApkFile ?: return
-            if (!apkFile.exists()) return
-            runOnUiThread {
-                try {
-                    val apkUri = FileProvider.getUriForFile(
-                        this@MainActivity,
-                        "${packageName}.fileprovider",
-                        apkFile
-                    )
-                    val intent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(apkUri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Gagal membuka installer: ${e.message}", Toast.LENGTH_LONG).show()
-                }
+        fun validateResiNative(resi: String): String {
+            return nativeValidateResi(resi)
+        }
+
+        @JavascriptInterface
+        fun verifyAdminNative(password: String): Boolean {
+            return nativeVerifyAdmin(password)
+        }
+
+        // --- Jembatan Thermal Guard (Anti Panas & Hemat Baterai) ---
+        @JavascriptInterface
+        fun thermalStartSession() {
+            nativeThermalStartSession()
+        }
+
+        @JavascriptInterface
+        fun thermalRecordScan() {
+            nativeThermalRecordScan()
+        }
+
+        @JavascriptInterface
+        fun thermalGetTargetFps(): Int {
+            return nativeThermalGetTargetFps()
+        }
+
+        @JavascriptInterface
+        fun thermalGetStatus(): String {
+            return nativeThermalGetStatus()
+        }
+
+        @JavascriptInterface
+        fun thermalStopSession() {
+            nativeThermalStopSession()
+        }
+    }
+
+    private fun installDownloadedApk(apkFile: File) {
+        try {
+            if (!apkFile.exists()) {
+                Toast.makeText(this, "File update tidak ditemukan.", Toast.LENGTH_SHORT).show()
+                return
             }
+            val apkUri: Uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(installIntent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Gagal membuka installer: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
     override fun onDestroy() {
-        dspService?.setRtaListener(null)
-        if (isServiceBound) {
-            try {
-                unbindService(serviceConnection)
-            } catch (_: Exception) {
-            }
-            isServiceBound = false
-        }
+        tts?.shutdown()
+        toneGen?.release()
+        webView.destroy()
         super.onDestroy()
     }
 }
