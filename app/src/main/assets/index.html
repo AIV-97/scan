@@ -2348,6 +2348,85 @@
         }
     };
 
+    window.copyUpdateLink = () => {
+        if (!latestUpdateUrl) {
+            window.showAlert("Link pembaruan belum tersedia.");
+            return;
+        }
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(latestUpdateUrl).then(() => {
+                    window.showAlert("Link pembaruan berhasil disalin!");
+                }).catch(() => {
+                    window.showAlert("Link: " + latestUpdateUrl);
+                });
+                return;
+            }
+        } catch (e) {}
+        const ta = document.createElement('textarea');
+        ta.value = latestUpdateUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        window.showAlert("Link pembaruan berhasil disalin!");
+    };
+
+    window.checkAppUpdate = async (showUpToDateAlert = false) => {
+        const btn = document.getElementById('btn-check-update');
+        const infoBox = document.getElementById('update-info-box');
+        const infoText = document.getElementById('update-info-text');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = '⏳ Memeriksa pembaruan...';
+        }
+        try {
+            let latestVersion = '';
+            let downloadUrl = '';
+            let updateNotes = '';
+
+            if (supabaseClient) {
+                const { data: setRow, error } = await supabaseClient
+                    .from('settings')
+                    .select('config')
+                    .eq('id', 'main')
+                    .maybeSingle();
+                if (!error && setRow && setRow.config) {
+                    latestVersion = setRow.config.latestVersion || '';
+                    downloadUrl = setRow.config.downloadUrl || '';
+                    updateNotes = setRow.config.updateNotes || '';
+                }
+            }
+
+            if (latestVersion && isNewerVersion(latestVersion, APP_VERSION) && downloadUrl) {
+                latestUpdateUrl = downloadUrl;
+                if (infoText) {
+                    infoText.innerText = `✨ Versi baru tersedia: v${latestVersion} (Saat ini: v${APP_VERSION})\n${updateNotes ? 'Catatan: ' + updateNotes : ''}`;
+                }
+                if (infoBox) infoBox.style.display = 'block';
+                const dlBtn = document.getElementById('update-download-link');
+                if (dlBtn) {
+                    dlBtn.disabled = false;
+                    dlBtn.innerText = '⬇️ Unduh & Install Update';
+                }
+            } else {
+                if (infoBox) infoBox.style.display = 'none';
+                if (showUpToDateAlert) {
+                    window.showAlert(`Aplikasi sudah versi terbaru (v${APP_VERSION}).`);
+                }
+            }
+        } catch (err) {
+            if (showUpToDateAlert) {
+                window.showAlert("Gagal memeriksa pembaruan. Pastikan koneksi internet aktif.");
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = '🔄 Periksa Pembaruan Aplikasi';
+            }
+        }
+    };
+
     const downloadCsvHelper = (fileName, csvContent) => {
         const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
