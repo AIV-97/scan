@@ -2100,11 +2100,8 @@
                 focusMode: "continuous",
                 width: { ideal: 1280 },
                 height: { ideal: 720 }
-            },
-            qrbox: (w, h) => ({
-                width: Math.floor(w * 0.92),
-                height: Math.min(220, Math.max(140, Math.floor(h * 0.28)))
-            })
+            }
+            // Tanpa batasan qrbox kecil agar barcode/QR yang miring, vertikal, atau terbalik langsung terbaca
         };
         const onScanSuccess = (decodedText) => {
             if (isProcessingScan) return;
