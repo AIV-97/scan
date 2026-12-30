@@ -70,6 +70,14 @@ Java_com_gudang_scannerlite_MainActivity_nativeValidateResi(
 
     if (r.empty()) return env->NewStringUTF("Resi kosong");
 
+    // Tolak jika mengandung karakter aneh/simbol selain huruf (A-Z) dan angka (0-9)
+    for (unsigned char c : r) {
+        if (!std::isalnum(c)) {
+            std::string msg = "Resi mengandung karakter tidak valid (" + std::string(1, c) + ").";
+            return env->NewStringUTF(msg.c_str());
+        }
+    }
+
     if (r.rfind("SPX", 0) == 0 && r.length() != 17) {
         std::string msg = "Resi SPX harus 17 karakter (Saat ini: " + std::to_string(r.length()) + ").";
         return env->NewStringUTF(msg.c_str());
