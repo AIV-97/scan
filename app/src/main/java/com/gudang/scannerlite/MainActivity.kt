@@ -217,7 +217,7 @@ class MainActivity : AppCompatActivity() {
                 val params = Bundle().apply {
                     putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
                 }
-                tts?.setPitch(pitch.coerceIn(0.5f, 2.0f))
+                tts?.setPitch(pitch.coerceIn(0.25f, 2.0f))
                 tts?.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
                 tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "gudang_tts")
             }
