@@ -2211,6 +2211,10 @@
         window.render(); window.renderCancelResi();
     };
 
+    // Normalisasi nomor resi agar perbandingan duplikat 100% akurat
+    // (menghapus semua spasi, newline, tab, dan karakter non-alfanumerik)
+    const normalizeResi = (raw) => String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
     const getKurir = (r) => {
         if (window.AndroidNative && typeof window.AndroidNative.detectCourierNative === 'function') {
             const nativeResult = window.AndroidNative.detectCourierNative(r);
@@ -2617,17 +2621,19 @@
         if (!scanInput) return;
         let v = scanInput.value.trim().replace(/\s+/g, ''); if (!v) return;
         const vUpper = v.toUpperCase();
+        const vNorm = normalizeResi(vUpper);
+        if (!vNorm) { scanInput.value = ''; return; }
 
-        // Pengaman ganda anti-double scan (mencegah resi sama masuk 2x dalam 2 detik)
+        // Pengaman ganda anti-double scan (mencegah resi sama masuk 2x dalam 3 detik)
         const now = Date.now();
-        if (window._lastScanResi === vUpper && (now - (window._lastScanTime || 0)) < 2000) {
+        if (window._lastScanResi === vNorm && (now - (window._lastScanTime || 0)) < 3000) {
             scanInput.value = '';
             return;
         }
-        window._lastScanResi = vUpper;
+        window._lastScanResi = vNorm;
         window._lastScanTime = now;
 
-        if (cancelledResi.includes(vUpper)) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${vUpper})! JANGAN DIKIRIM!`); return; }
+        if (cancelledResi.some(r => normalizeResi(r) === vNorm)) { triggerScanFeedback('cancel'); scanInput.value = ''; window.showAlert(`🚨 RESI CANCEL (${vUpper})! JANGAN DIKIRIM!`); return; }
         const kurir = getKurir(vUpper); const toko = (storeSelect ? storeSelect.value : '').trim();
         const tokoUpper = toko.toUpperCase();
         if (kurir === 'Other') { triggerScanFeedback('error'); scanInput.value = ''; return; }
@@ -2656,8 +2662,8 @@
             return;
         }
 
-        // Cek duplikat secara ketat (abaikan huruf besar/kecil & spasi)
-        const isDuplicate = data.some(i => String(i.resi || '').trim().replace(/\s+/g, '').toUpperCase() === vUpper);
+        // Cek duplikat secara ketat menggunakan normalisasi resi (abaikan spasi, simbol, huruf besar/kecil)
+        const isDuplicate = data.some(i => normalizeResi(i.resi) === vNorm);
         if (isDuplicate) {
             triggerScanFeedback('duplicate');
             scanInput.value = '';
