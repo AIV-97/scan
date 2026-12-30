@@ -2621,6 +2621,15 @@
         if (!scanInput) return;
         let v = scanInput.value.trim().replace(/\s+/g, ''); if (!v) return;
         const vUpper = v.toUpperCase();
+
+        // Tolak resi yang mengandung karakter aneh/simbol (hanya izinkan huruf A-Z dan angka 0-9)
+        if (!/^[A-Z0-9]+$/.test(vUpper)) {
+            triggerScanFeedback('error');
+            scanInput.value = '';
+            window.showAlert(`❌ Format Resi Tidak Valid!\nResi "${vUpper}" mengandung karakter aneh/simbol dan ditolak.`);
+            return;
+        }
+
         const vNorm = normalizeResi(vUpper);
         if (!vNorm) { scanInput.value = ''; return; }
 
