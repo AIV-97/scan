@@ -2189,6 +2189,19 @@
     };
 
     // --- SUPABASE SYNC ---
+    const deduplicateDataByResi = (rows) => {
+        const seen = new Set();
+        const result = [];
+        for (const row of rows) {
+            const key = normalizeResi(row && row.resi);
+            if (!key) continue;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            result.push(row);
+        }
+        return result;
+    };
+
     const fetchAllFromSupabase = async () => {
         if (!supabaseClient) return;
         let allRows = []; const pageSize = 1000;
@@ -2199,7 +2212,9 @@
             allRows = allRows.concat(rows);
             if (rows.length < pageSize) break;
         }
-        data = allRows.map(r => ({ ...r, timestamp: Number(r.timestamp) || 0 }));
+        const normalizedRows = allRows.map(r => ({ ...r, timestamp: Number(r.timestamp) || 0 }));
+        // Pastikan riwayat dari cloud juga bebas duplikat (meski beda toko)
+        data = deduplicateDataByResi(normalizedRows);
         safeStorage.setItem('gudangData', JSON.stringify(data)); window.render();
         const { data: setRow } = await supabaseClient.from('settings').select('config').eq('id', 'main').maybeSingle();
         if (setRow && setRow.config) applyRemoteSettings(setRow.config);
@@ -2701,11 +2716,11 @@
             }
             voice('Salah masuk toko');
             scanInput.value = '';
-            window.showAlert(`⚠️ Salah Toko!\n${mismatchMsg}`);
+            window.showAlert(`⚠️ SALAH MASUK TOKO!\n\n${mismatchMsg}`);
             return;
         }
 
-        // Cek duplikat secara ketat menggunakan normalisasi resi (abaikan spasi, simbol, huruf besar/kecil)
+        // Cek duplikat secara ketat menggunakan normalisasi resi (tanpa membedakan toko, hari, spasi, atau huruf besar/kecil)
         const existingItem = data.find(i => normalizeResi(i.resi) === vNorm);
         if (existingItem) {
             triggerScanFeedback('duplicate');
@@ -2725,13 +2740,17 @@
                 ? 'HARI INI (Hari yang sama)'
                 : `HARI SEBELUMNYA (${tglStr})`;
 
+            const bedaTokoNote = (existingItem.toko && toko && existingItem.toko.toUpperCase() !== tokoUpper)
+                ? `\nCatatan: Terdaftar di toko berbeda (${existingItem.toko} → ${toko})`
+                : '';
+
             window.showAlert(
                 `⚠️ RESI DUPLIKAT! CEK INFORMASINYA\n\n` +
                 `Resi: ${existingItem.resi}\n` +
                 `Waktu: ${statusHari}\n` +
                 `Jam Scan: ${jamStr}\n` +
                 `Toko: ${existingItem.toko || '-'}\n` +
-                `Kurir: ${existingItem.kurir || '-'}`
+                `Kurir: ${existingItem.kurir || '-'}${bedaTokoNote}`
             );
             return;
         }
