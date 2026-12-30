@@ -283,6 +283,11 @@
             gap: 8px;
             margin-top: 8px;
         }
+        @media (max-width: 520px) {
+            .voice-char-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
         .sound-row {
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -970,7 +975,8 @@
                 <div style="font-weight: bold; font-size: 14px; color: white;">Integrasi Kalkulator HPP & Perbaikan Kamera Scanner</div>
                 <div style="font-size: 13px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;">
                     - 🧮 <b>Menu Navigasi "HPP":</b> Penambahan kalkulator HPP, konversi harga pajang, diskon, kombinasi setelan (3 produk), dan tambah produk baru dalam satu aplikasi.<br>
-                    - 📷 <b>Fix Kamera Scanner:</b> Menambahkan fungsi buka/tutup kamera, putar kamera, dan senter menggunakan Html5Qrcode.
+                    - 📷 <b>Fix Kamera Scanner:</b> Menambahkan fungsi buka/tutup kamera, putar kamera, dan senter menggunakan Html5Qrcode.<br>
+                    - 🗣️ <b>Karakter Suara Baru:</b> Menambahkan suara Wanita Anime, Robot/AI, dan Narator Kalem, serta mempertegas pitch suara Laki-laki dan Anak Kecil.
                 </div>
             </div>
         </div>
@@ -1422,11 +1428,23 @@
             </div>
             <div class="speed-card voice-char-card" data-char="male" onclick="window.setVoiceCharacter('male')">
                 <div class="speed-title">👨 Laki-laki</div>
-                <div class="speed-desc">Dewasa / Berat</div>
+                <div class="speed-desc">Berat / Dalam</div>
             </div>
             <div class="speed-card voice-char-card" data-char="child" onclick="window.setVoiceCharacter('child')">
                 <div class="speed-title">🧒 Anak Kecil</div>
                 <div class="speed-desc">Ceria / Tinggi</div>
+            </div>
+            <div class="speed-card voice-char-card" data-char="anime" onclick="window.setVoiceCharacter('anime')">
+                <div class="speed-title">🎀 Wanita Anime</div>
+                <div class="speed-desc">Imut / Enerjik</div>
+            </div>
+            <div class="speed-card voice-char-card" data-char="robot" onclick="window.setVoiceCharacter('robot')">
+                <div class="speed-title">🤖 Robot / AI</div>
+                <div class="speed-desc">Datar / Tegas</div>
+            </div>
+            <div class="speed-card voice-char-card" data-char="narrator" onclick="window.setVoiceCharacter('narrator')">
+                <div class="speed-title">🎙️ Narator</div>
+                <div class="speed-desc">Kalem / Santai</div>
             </div>
         </div>
     </div>
@@ -1642,7 +1660,7 @@
     const defaultSoundSettings = {
         voiceChar: 'female',
         success: { beep: 'ting', text: 'Berhasil', customName: '' },
-        duplicate: { beep: 'buzz', text: 'Duplikat', customName: '' },
+        duplicate: { beep: 'buzz', text: 'Duplikat, cek informasinya', customName: '' },
         error: { beep: 'error_buzz', text: 'Format salah', customName: '' },
         cancel: { beep: 'alarm', text: 'Resi cancel jangan dikirim', customName: '' }
     };
@@ -1712,11 +1730,21 @@
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     };
 
+    const voiceCharacterProfiles = {
+        female: { pitch: 1.05, rate: 1.0, sample: 'Suara perempuan aktif' },
+        male: { pitch: 0.35, rate: 0.88, sample: 'Suara laki laki dewasa aktif' },
+        child: { pitch: 1.85, rate: 1.22, sample: 'Halo! Suara anak kecil aktif' },
+        anime: { pitch: 1.65, rate: 1.18, sample: 'Hai! Suara wanita anime siap menemani scan' },
+        robot: { pitch: 0.75, rate: 0.95, sample: 'Sistem suara robot aktif' },
+        narrator: { pitch: 0.9, rate: 0.85, sample: 'Suara narator kalem aktif' }
+    };
+
     window.setVoiceCharacter = (char) => {
         soundSettings.voiceChar = char;
         saveSoundSettings();
         window.applySoundSettingsUI();
-        voice(char === 'male' ? 'Suara laki laki dewasa aktif' : (char === 'child' ? 'Suara anak kecil aktif' : 'Suara perempuan aktif'));
+        const profile = voiceCharacterProfiles[char] || voiceCharacterProfiles.female;
+        voice(profile.sample);
     };
 
     window.updateSoundConfig = (type) => {
@@ -1825,9 +1853,8 @@
     };
 
     const getVoiceParams = () => {
-        if (soundSettings.voiceChar === 'male') return { pitch: 0.55, rate: 0.92 };
-        if (soundSettings.voiceChar === 'child') return { pitch: 1.55, rate: 1.15 };
-        return { pitch: 1.05, rate: 1.05 };
+        const profile = voiceCharacterProfiles[soundSettings.voiceChar] || voiceCharacterProfiles.female;
+        return { pitch: profile.pitch, rate: profile.rate };
     };
 
     const voice = (t) => {
@@ -1838,7 +1865,14 @@
         }
         if (window.AndroidNative) { window.AndroidNative.speak(t); return; }
         const u = new SpeechSynthesisUtterance(t);
-        u.lang = 'id-ID'; u.pitch = pitch; u.rate = rate;
+        u.lang = 'id-ID';
+        u.pitch = pitch;
+        u.rate = rate;
+        try {
+            const voices = window.speechSynthesis.getVoices() || [];
+            const idVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('id'));
+            if (idVoice) u.voice = idVoice;
+        } catch (e) {}
         window.speechSynthesis.speak(u);
     };
 
@@ -2672,10 +2706,33 @@
         }
 
         // Cek duplikat secara ketat menggunakan normalisasi resi (abaikan spasi, simbol, huruf besar/kecil)
-        const isDuplicate = data.some(i => normalizeResi(i.resi) === vNorm);
-        if (isDuplicate) {
+        const existingItem = data.find(i => normalizeResi(i.resi) === vNorm);
+        if (existingItem) {
             triggerScanFeedback('duplicate');
             scanInput.value = '';
+
+            const existingTs = Number(existingItem.timestamp) || 0;
+            const startOfToday = new Date().setHours(0, 0, 0, 0);
+            const isToday = existingTs >= startOfToday;
+            const tglStr = existingTs
+                ? new Date(existingTs).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+                : 'Tanggal tidak diketahui';
+            const jamStr = existingItem.jam || (existingTs
+                ? new Date(existingTs).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                : '-');
+
+            const statusHari = isToday
+                ? 'HARI INI (Hari yang sama)'
+                : `HARI SEBELUMNYA (${tglStr})`;
+
+            window.showAlert(
+                `⚠️ RESI DUPLIKAT! CEK INFORMASINYA\n\n` +
+                `Resi: ${existingItem.resi}\n` +
+                `Waktu: ${statusHari}\n` +
+                `Jam Scan: ${jamStr}\n` +
+                `Toko: ${existingItem.toko || '-'}\n` +
+                `Kurir: ${existingItem.kurir || '-'}`
+            );
             return;
         }
 
